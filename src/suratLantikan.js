@@ -106,7 +106,7 @@ export function suratHTML(data) {
 <html lang="ms"><head><meta charset="utf-8">
 <title>${escapeHtml(data.tajuk)} — ${escapeHtml(data.guru.nama)}</title>
 <style>
-  @page{size:Letter;margin:16mm 20mm 12mm 20mm}
+  @page{size:A4;margin:16mm 20mm 12mm 20mm}
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#000;line-height:1.3;background:#fff}
@@ -149,6 +149,13 @@ export function suratHTML(data) {
   .kaki img{width:18mm;height:18mm;display:block;margin:0 auto 1pt}
   .kaki .amanah{font-size:11pt}
   .janaan{font-style:italic;font-size:9.5pt;margin:8pt 0 0}
+
+  /* Cetakan: baris jadual tidak dipotong separuh, dan pengakhiran surat (perenggan
+     akhir hingga kaki) dikekalkan sebagai satu blok. Garis panduan surat rasmi:
+     jangan biarkan muka surat terakhir mengandungi tandatangan sahaja — jika blok
+     tidak muat, perenggan akhir turut berpindah bersama tandatangan. */
+  table.lantikan tr{break-inside:avoid;page-break-inside:avoid}
+  .penutup{break-inside:avoid;page-break-inside:avoid}
 </style></head><body>
 <div class="surat">
   <div class="kepala"><span class="mara">mara</span><span class="memograf">memograf</span></div>
@@ -173,6 +180,7 @@ export function suratHTML(data) {
     <thead><tr><th class="t" style="width:32px">Bil.</th><th>Jawatankuasa / Program</th><th style="width:30%">Jawatan</th></tr></thead>
     <tbody>${baris}</tbody>
   </table>
+  <div class="penutup">
   <p>Segala kerjasama dan perhatian daripada pihak tuan/puan dalam menjayakan tanggungjawab ini amatlah dihargai dan didahului dengan ucapan terima kasih.</p>
   <p>Sekian.</p>
 
@@ -196,6 +204,7 @@ export function suratHTML(data) {
   <div class="kaki">
     <img src="${LOGO_KAKI}" alt="MARA 60 Tahun, Menjunjung Amanah">
     <div class="amanah">&ldquo;Amanah Rakyat&rdquo;</div>
+  </div>
   </div>
 </div>
 </body></html>`;
