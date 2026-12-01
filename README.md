@@ -46,7 +46,14 @@ cogan kata (MALAYSIA MADANI / BERKHIDMAT UNTUK NEGARA / LUAR BANDAR SEJAHTERA),
 - Dalam tab **Surat Lantikan** admin boleh mengubah sesi, tarikh, tarikh Hijrah (dikira automatik ±1 hari, boleh ditimpa),
   Rujuk Kami, salinan kepada, penandatangan, jawatan, dan "b.p." (bagi pihak).
 - Jadual dalam surat hanya memaparkan Bil., Jawatankuasa/Program dan Jawatan — nilai pemberat tidak dicetak.
-- Surat yang dicetak guru sendiri (tanpa log masuk) menggunakan nilai lalai.
+- Surat yang dicetak guru sendiri (tanpa log masuk) menggunakan nilai lalai (kertas A4).
+- **Saiz kertas** boleh dipilih (A4, F4/Folio, Letter, Legal, A5). Surat dibahagikan kepada muka surat oleh
+  `paginasiSurat()` mengikut saiz itu, berpandukan Garis Panduan Penyediaan Surat Rasmi:
+  - nombor rujukan surat di atas sebelah kiri dan nombor muka surat di tengah bawah, mulai muka surat 2;
+  - nombor muka surat bermula semula bagi setiap guru apabila semua surat dicetak sekali gus;
+  - pengakhiran surat (perenggan akhir hingga kaki surat) tidak dipisahkan, jadi muka surat terakhir tidak
+    mengandungi tandatangan sahaja;
+  - baris jadual lantikan tidak dipotong dan pengepala jadual diulang pada muka surat baharu.
 
 ## Formula pemberat
 
