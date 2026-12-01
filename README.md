@@ -46,6 +46,10 @@ cogan kata (MALAYSIA MADANI / BERKHIDMAT UNTUK NEGARA / LUAR BANDAR SEJAHTERA),
 - Dalam tab **Surat Lantikan** admin boleh mengubah sesi, tarikh, tarikh Hijrah (dikira automatik ±1 hari, boleh ditimpa),
   Rujuk Kami, salinan kepada, penandatangan, jawatan, dan "b.p." (bagi pihak).
 - Jadual dalam surat hanya memaparkan Bil., Jawatankuasa/Program dan Jawatan — nilai pemberat tidak dicetak.
+- Bagi kokurikulum D3 (Sukan & Permainan), D4 (Kelab & Persatuan) dan D5 (Badan Beruniform), unit yang
+  dinasihati (medan **Unit / catatan** lantikan) dicetak bersama nama jawatankuasa, cth
+  "D3 Jawatankuasa Sukan & Permainan (Bola Sepak)". Semakan guru tanpa log masuk mendapat unit ini daripada
+  `semak_lantikan()` (Migration 10, `supabase/unit_kokurikulum.sql`); catatan kategori lain tidak dikongsi.
 - Surat yang dicetak guru sendiri (tanpa log masuk) menggunakan nilai lalai (kertas A4).
 - **Saiz kertas** boleh dipilih (A4, F4/Folio, Letter, Legal, A5). Surat dibahagikan kepada muka surat oleh
   `paginasiSurat()` mengikut saiz itu, berpandukan Garis Panduan Penyediaan Surat Rasmi:

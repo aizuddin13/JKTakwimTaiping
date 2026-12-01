@@ -9,7 +9,7 @@ import { SUPABASE_URL, SUPABASE_KEY, MAKLUMAT_SEKOLAH, PENGURUSAN_TERTINGGI, ABA
 import { muatConfig } from "./supabaseData.js";
 import { kiraBebanGuru, kiraPemberat, binaIndeks } from "./pengiraanBeban.js";
 import { agihSeimbang, semakKesesuaian } from "./penyeimbang.js";
-import { dataSurat, suratHTML, tarikhHijrah, paginasiSurat, SAIZ_KERTAS } from "./suratLantikan.js";
+import { dataSurat, suratHTML, tarikhHijrah, paginasiSurat, SAIZ_KERTAS, unitKokurikulum, namaJkDenganUnit } from "./suratLantikan.js";
 import { parseTarikh, formatTarikh, semakTarikh } from "./tarikhProgram.js";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -363,7 +363,7 @@ function paparHasilGuru(d) {
     <table class="jadual">
       <thead><tr><th>Kod</th><th>Jawatankuasa / Program</th><th>Jawatan</th></tr></thead>
       <tbody>${lantikan
-        .map((l) => `<tr><td><strong>${esc(l.kod)}</strong></td><td>${esc(l.jk)}</td><td>${esc(l.jawatan)}</td></tr>`)
+        .map((l) => `<tr><td><strong>${esc(l.kod)}</strong></td><td>${esc(namaJkDenganUnit(l.jk, unitKokurikulum(l)))}</td><td>${esc(l.jawatan)}</td></tr>`)
         .join("") || `<tr><td colspan="3" class="kosong">Tiada lantikan direkodkan untuk anda.</td></tr>`}</tbody>
     </table>
     <div class="baris-butang">
