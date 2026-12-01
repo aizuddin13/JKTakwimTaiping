@@ -53,6 +53,22 @@ export function tarikhHijrah(t) {
   }
 }
 
+// Unit kokurikulum (D3 Sukan & Permainan, D4 Kelab & Persatuan, D5 Badan Beruniform).
+// Admin: lantikan.catatan. Semakan guru (semak_lantikan): medan 'unit'.
+const KOD_UNIT = ["D3", "D4", "D5"];
+export function unitKokurikulum(l) {
+  if (!l || !KOD_UNIT.includes(l.kod)) return "";
+  return String(l.unit ?? l.catatan ?? "").trim();
+}
+
+// Nama jawatankuasa beserta unit: "Jawatankuasa Sukan & Permainan (Bola Sepak)".
+// Unit yang sudah berkurungan, cth "Persatuan Bulan Sabit Merah (PBSM)", disambung dengan
+// sengkang supaya tiada kurungan berganda.
+export function namaJkDenganUnit(jk, unit) {
+  if (!unit) return jk || "";
+  return /[()]/.test(unit) ? `${jk} – ${unit}` : `${jk} (${unit})`;
+}
+
 // Hasilkan struktur data surat (untuk render ke HTML/PDF/templat lain).
 export function dataSurat(guru, config, maklumatSekolah = {}) {
   const beban = kiraBebanGuru(guru, config);
@@ -75,7 +91,7 @@ export function dataSurat(guru, config, maklumatSekolah = {}) {
     guru: { nama: guru.nama, no_kp: guru.no_kp || "", no_gaji: guru.no_gaji || "", jawatan: guru.jawatan_hakiki || "" },
     lantikan: beban.butiran.map((b, i) => ({
       bil: i + 1,
-      jk: guru.lantikan[i]?.jk || b.jawatan,
+      jk: namaJkDenganUnit(guru.lantikan[i]?.jk || b.jawatan, unitKokurikulum(guru.lantikan[i])),
       kod: guru.lantikan[i]?.kod || "",
       jawatan: b.jumpa ? b.jawatan : guru.lantikan[i]?.jawatan,
       pemberat: b.pemberat,
@@ -361,4 +377,4 @@ function escapeHtml(s) {
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-export default { dataSurat, suratHTML, paginasiSurat, SAIZ_KERTAS, tarikhMasihi, tarikhPanjang, tarikhHijrah };
+export default { dataSurat, suratHTML, unitKokurikulum, namaJkDenganUnit, paginasiSurat, SAIZ_KERTAS, tarikhMasihi, tarikhPanjang, tarikhHijrah };
