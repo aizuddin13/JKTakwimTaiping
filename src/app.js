@@ -96,6 +96,14 @@ const tagPengurusan = (g) => {
   const c = catatanPengurusan(g);
   return c ? `<span class="tag pengurusan">${esc(c)}</span>` : "";
 };
+// Peranan dalam pangkalan data hanya 'admin' / 'guru'; label paparan dibezakan
+// antara guru dan staf bukan guru berdasarkan jawatan / gred.
+const labelBukanAdmin = (g) => {
+  const jawatan = String(g?.jawatan_hakiki || "");
+  const gred = String(g?.gred || "");
+  if (/guru|pengetua|kaunselor|ketua (jabatan|bidang|panitia)/i.test(jawatan) || /^DG/i.test(gred) || catatanPengurusan(g)) return "Guru";
+  return jawatan || gred ? "Staf" : "Guru/Staf";
+};
 
 function kodSort(a = "", b = "") {
   const pa = /^([A-Za-z]+)(\d+)/.exec(a || "") || [null, a || "", "0"];
@@ -949,7 +957,7 @@ function viewGuru() {
             <td>${g.umur ?? "-"}</td>
             <td>${g.peranan === "admin"
               ? `<span class="tag">Admin</span> ${g.auth_id ? '<span class="tag ok">Akaun aktif</span>' : '<span class="tag">Tiada akaun</span>'}`
-              : "Guru/Staf"}</td>
+              : labelBukanAdmin(g)}</td>
             <td class="n">${bilLantikan(g.id)}</td>
             <td class="n nowrap"><button class="sekunder kecil" data-edit="${g.id}">Edit</button>
               <button class="bahaya kecil" data-padam="${g.id}">Padam</button></td></tr>`)
