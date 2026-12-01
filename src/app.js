@@ -9,7 +9,7 @@ import { SUPABASE_URL, SUPABASE_KEY, MAKLUMAT_SEKOLAH, PENGURUSAN_TERTINGGI, ABA
 import { muatConfig } from "./supabaseData.js";
 import { kiraBebanGuru, kiraPemberat, binaIndeks } from "./pengiraanBeban.js";
 import { agihSeimbang, semakKesesuaian } from "./penyeimbang.js";
-import { dataSurat, suratHTML, tarikhHijrah } from "./suratLantikan.js";
+import { dataSurat, suratHTML, tarikhHijrah, paginasiSurat, SAIZ_KERTAS } from "./suratLantikan.js";
 import { parseTarikh, formatTarikh, semakTarikh } from "./tarikhProgram.js";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -52,6 +52,7 @@ const S = {
     penandatangan: MAKLUMAT_SEKOLAH.penandatangan,
     jawatanPenandatangan: MAKLUMAT_SEKOLAH.jawatanPenandatangan,
     bagiPihak: MAKLUMAT_SEKOLAH.bagiPihak,
+    saiz: "A4",
     guru: "semua",
   },
 };
@@ -1354,7 +1355,17 @@ function binaSurat(senaraiGuru, config = S.config) {
     jawatanPenandatangan: S.surat.jawatanPenandatangan,
     bagiPihak: S.surat.bagiPihak,
   };
-  return gabungSurat(senaraiGuru.map((g) => suratHTML(dataSurat(g, config, maklumat))));
+  return gabungSurat(senaraiGuru.map((g) => suratHTML(dataSurat(g, config, maklumat), { saiz: S.surat.saiz })));
+}
+
+// Bahagikan surat kepada muka surat (nombor rujukan & nombor muka surat setiap guru).
+// Jika gagal, surat masih boleh dicetak sebagai aliran biasa.
+function paginasi(doc) {
+  try {
+    paginasiSurat(doc, S.surat.saiz);
+  } catch (e) {
+    console.error("Paginasi surat gagal:", e);
+  }
 }
 
 function cetak(html) {
@@ -1363,6 +1374,7 @@ function cetak(html) {
   w.document.open();
   w.document.write(html);
   w.document.close();
+  paginasi(w.document);
   setTimeout(() => {
     w.focus();
     w.print();
@@ -1409,6 +1421,9 @@ function viewSurat() {
           <label>Jawatan penandatangan<input name="jawatanPenandatangan" value="${esc(S.surat.jawatanPenandatangan)}"></label>
           <label>b.p. (bagi pihak)<input name="bagiPihak" value="${esc(S.surat.bagiPihak)}" placeholder="cth. Pengetua"></label>
         </div>
+        <label>Saiz kertas<select name="saiz">
+          ${Object.entries(SAIZ_KERTAS).map(([k, v]) => `<option value="${k}" ${S.surat.saiz === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}
+        </select></label>
         <div class="baris-butang"><button class="utama" type="button" id="b-cetak" ${pilihan.length ? "" : "disabled"}>
           Cetak ${pilihan.length > 1 ? `${pilihan.length} surat` : "surat"}</button></div>
         ${ada.length ? "" : '<p class="nota">Belum ada guru yang mempunyai lantikan.</p>'}
@@ -1420,7 +1435,11 @@ function viewSurat() {
     </section>
   </div>`;
 
-  if (pratonton) $("#ifr").srcdoc = pratonton;
+  if (pratonton) {
+    const ifr = $("#ifr");
+    ifr.onload = () => paginasi(ifr.contentDocument);
+    ifr.srcdoc = pratonton;
+  }
 
   const form = $("#f-surat");
   const iCari = $("#i-surat-cari");
@@ -1449,6 +1468,7 @@ function viewSurat() {
       penandatangan: form.penandatangan.value,
       jawatanPenandatangan: form.jawatanPenandatangan.value,
       bagiPihak: form.bagiPihak.value,
+      saiz: form.saiz.value,
     };
     viewSurat();
   };

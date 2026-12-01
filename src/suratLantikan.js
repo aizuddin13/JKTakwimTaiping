@@ -88,9 +88,25 @@ export function dataSurat(guru, config, maklumatSekolah = {}) {
   };
 }
 
+// Saiz kertas yang disokong (lebar × tinggi dalam mm).
+export const SAIZ_KERTAS = {
+  A4: { label: "A4 (210 × 297 mm)", w: 210, h: 297 },
+  F4: { label: "F4 / Folio (210 × 330 mm)", w: 210, h: 330 },
+  Letter: { label: "Letter (216 × 279 mm)", w: 215.9, h: 279.4 },
+  Legal: { label: "Legal (216 × 356 mm)", w: 215.9, h: 355.6 },
+  A5: { label: "A5 (148 × 210 mm)", w: 148, h: 210 },
+};
+const saizKertas = (k) => SAIZ_KERTAS[k] || SAIZ_KERTAS.A4;
+
+// Margin muka surat (mm). Ruang bawah juga memuatkan nombor muka surat.
+const MARGIN = { atas: 16, sisi: 20, bawah: 12 };
+
 // Render HTML sedia cetak mengikut format memograf. No. K/P dan No. Gaji tidak dicetak.
 // Surat hanya memaparkan Bil., Jawatankuasa/Program dan Jawatan — nilai pemberat tidak pernah dipaparkan.
-export function suratHTML(data) {
+// HTML ini ialah aliran berterusan; panggil paginasiSurat() selepas ia dimuatkan untuk
+// membahagikannya kepada muka surat (nombor rujukan + nombor muka surat setiap guru).
+export function suratHTML(data, { saiz = "A4" } = {}) {
+  const k = saizKertas(saiz);
 
   const baris = data.lantikan.map((l) => `
       <tr>
@@ -106,7 +122,7 @@ export function suratHTML(data) {
 <html lang="ms"><head><meta charset="utf-8">
 <title>${escapeHtml(data.tajuk)} — ${escapeHtml(data.guru.nama)}</title>
 <style>
-  @page{size:A4;margin:16mm 20mm 12mm 20mm}
+  @page{size:${k.w}mm ${k.h}mm;margin:${MARGIN.atas}mm ${MARGIN.sisi}mm ${MARGIN.bawah}mm ${MARGIN.sisi}mm}
   *{box-sizing:border-box}
   html,body{margin:0;padding:0}
   body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;color:#000;line-height:1.3;background:#fff}
@@ -126,7 +142,7 @@ export function suratHTML(data) {
   table.rujukan .bil{border-left:.75pt solid #000}
   table.rujukan tr.ruj td{border-left:.75pt solid #000;text-align:center;height:36pt}
   table.rujukan tr.ruj td:first-child{border-left:0}
-  table.rujukan tr.ruj .nilai{display:block;margin-top:8pt;white-space:pre}
+  table.rujukan tr.ruj .nilai{display:block;margin-top:8pt;white-space:pre-wrap;overflow-wrap:anywhere}
   table.rujukan tr.ruj .nilai.dua{margin-top:0;white-space:normal}
   table.rujukan .lbl{display:inline-block;min-width:92pt}
 
@@ -156,8 +172,20 @@ export function suratHTML(data) {
      tidak muat, perenggan akhir turut berpindah bersama tandatangan. */
   table.lantikan tr{break-inside:avoid;page-break-inside:avoid}
   .penutup{break-inside:avoid;page-break-inside:avoid}
+
+  /* Muka surat hasil paginasiSurat() */
+  .halaman{position:relative;display:flex;flex-direction:column;overflow:hidden;background:#fff;
+    padding:${MARGIN.atas}mm ${MARGIN.sisi}mm 0;break-after:page;page-break-after:always}
+  .halaman:last-child{break-after:auto;page-break-after:auto}
+  .hal-rujukan{margin:0 0 12pt}
+  .hal-isi{flex:1 1 auto;min-height:0}
+  .hal-kaki{flex:0 0 ${MARGIN.bawah}mm;display:flex;align-items:center;justify-content:center;font-size:10pt}
+  @media screen{
+    html.berhalaman body{background:#d6d6d6;padding:6mm 0}
+    html.berhalaman .halaman{margin:0 auto 6mm;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+  }
 </style></head><body>
-<div class="surat">
+<div class="surat" data-rujukan="${escapeHtml(data.rujukan)}">
   <div class="kepala"><span class="mara">mara</span><span class="memograf">memograf</span></div>
   <table class="rujukan">
     <colgroup><col style="width:31%"><col style="width:26%"><col style="width:11%"><col style="width:13%"><col style="width:19%"></colgroup>
@@ -175,7 +203,7 @@ export function suratHTML(data) {
   <h1>${escapeHtml(data.tajuk)}</h1>
 
   <p>Dengan segala hormatnya perkara di atas adalah dirujuk.</p>
-  <p>Sukacita dimaklumkan bahawa tuan/puan telah dilantik untuk memegang jawatan dalam ${bil === 1 ? "jawatankuasa" : `${bil} jawatankuasa`} berikut${sesi}:</p>
+  <p class="ikut">Sukacita dimaklumkan bahawa tuan/puan telah dilantik untuk memegang jawatan dalam ${bil === 1 ? "jawatankuasa" : `${bil} jawatankuasa`} berikut${sesi}:</p>
   <table class="lantikan">
     <thead><tr><th class="t" style="width:32px">Bil.</th><th>Jawatankuasa / Program</th><th style="width:30%">Jawatan</th></tr></thead>
     <tbody>${baris}</tbody>
@@ -210,9 +238,127 @@ export function suratHTML(data) {
 </body></html>`;
 }
 
+// Bahagikan setiap .surat dalam dokumen kepada muka surat bersaiz tetap.
+// - Nombor muka surat bermula semula bagi setiap surat (setiap guru) dan dicetak di
+//   tengah bawah mulai muka surat 2.
+// - Nombor rujukan surat dicetak di atas sebelah kiri mulai muka surat 2.
+// - Baris jadual tidak dipotong; pengepala jadual diulang di muka surat baharu.
+// - Blok .penutup (perenggan akhir hingga kaki surat) tidak pernah dipisahkan.
+// Dijalankan daripada app (bukan skrip dalam surat) kerana CSP menyekat skrip sebaris.
+export function paginasiSurat(doc, saiz = "A4") {
+  const k = saizKertas(saiz);
+  const senarai = [...doc.querySelectorAll(".surat")];
+  if (!senarai.length) return 0;
+
+  const gaya = doc.createElement("style");
+  // Tinggi dikurangkan sedikit supaya pembundaran tidak mencipta muka surat kosong.
+  gaya.textContent = `@page{size:${k.w}mm ${k.h}mm;margin:0}
+    .halaman{width:${k.w}mm;height:${k.h - 0.5}mm}`;
+  doc.head.appendChild(gaya);
+  doc.documentElement.classList.add("berhalaman");
+
+  const bekas = doc.createElement("div");
+  bekas.className = "semua-halaman";
+  doc.body.appendChild(bekas);
+
+  let jumlah = 0;
+  for (const surat of senarai) jumlah += paginasiSatu(doc, surat, bekas);
+  doc.body.replaceChildren(bekas);
+  return jumlah;
+}
+
+function paginasiSatu(doc, surat, bekas) {
+  const rujukan = surat.dataset.rujukan || "";
+  const halaman = [];
+
+  const halamanBaru = () => {
+    const hal = doc.createElement("div");
+    hal.className = "halaman";
+    if (halaman.length) {
+      const r = doc.createElement("div");
+      r.className = "hal-rujukan";
+      r.textContent = rujukan;
+      hal.appendChild(r);
+    }
+    const isi = doc.createElement("div");
+    isi.className = "hal-isi";
+    const kaki = doc.createElement("div");
+    kaki.className = "hal-kaki";
+    hal.append(isi, kaki);
+    bekas.appendChild(hal);
+    halaman.push(hal);
+    return isi;
+  };
+
+  // Melimpah jika unsur terakhir melepasi bawah kawasan isi (margin bawah diabaikan).
+  const limpah = (isi) => {
+    const akhir = isi.lastElementChild;
+    if (!akhir) return false;
+    return akhir.getBoundingClientRect().bottom > isi.getBoundingClientRect().bottom + 0.5;
+  };
+
+  // Pindahkan unsur bertanda .ikut (cth. ayat pengenalan jadual) yang berada di hujung
+  // muka surat lama ke muka surat baharu supaya ia tidak tertinggal bersendirian.
+  const bawaIkut = (lama, baru) => {
+    const bawa = [];
+    while (lama.children.length > 1 && lama.lastElementChild.classList.contains("ikut")) {
+      const el = lama.lastElementChild;
+      el.remove();
+      bawa.unshift(el);
+    }
+    baru.prepend(...bawa);
+  };
+
+  const jadualBaru = (sumber, isi) => {
+    const t = sumber.cloneNode(false);
+    if (sumber.tHead) t.appendChild(sumber.tHead.cloneNode(true));
+    const tb = doc.createElement("tbody");
+    t.appendChild(tb);
+    isi.appendChild(t);
+    return { sumber, t, tb };
+  };
+
+  let isi = halamanBaru();
+  for (const el of [...surat.children]) {
+    if (el.matches("table.lantikan")) {
+      let j = jadualBaru(el, isi);
+      for (const tr of [...el.tBodies[0].rows]) {
+        j.tb.appendChild(tr);
+        if (!limpah(isi)) continue;
+        tr.remove();
+        const lama = isi;
+        isi = halamanBaru();
+        if (!j.tb.rows.length) {
+          j.t.remove();
+          bawaIkut(lama, isi);
+        }
+        j = jadualBaru(el, isi);
+        j.tb.appendChild(tr);
+      }
+      continue;
+    }
+    isi.appendChild(el);
+    if (limpah(isi) && isi.children.length > 1) {
+      el.remove();
+      const lama = isi;
+      isi = halamanBaru();
+      bawaIkut(lama, isi);
+      isi.appendChild(el);
+    }
+  }
+  surat.remove();
+
+  if (halaman.length > 1) {
+    halaman.forEach((hal, i) => {
+      if (i) hal.querySelector(".hal-kaki").textContent = String(i + 1);
+    });
+  }
+  return halaman.length;
+}
+
 function escapeHtml(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) =>
     ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
-export default { dataSurat, suratHTML, tarikhMasihi, tarikhPanjang, tarikhHijrah };
+export default { dataSurat, suratHTML, paginasiSurat, SAIZ_KERTAS, tarikhMasihi, tarikhPanjang, tarikhHijrah };
