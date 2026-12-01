@@ -52,7 +52,6 @@ const S = {
     penandatangan: MAKLUMAT_SEKOLAH.penandatangan,
     jawatanPenandatangan: MAKLUMAT_SEKOLAH.jawatanPenandatangan,
     bagiPihak: MAKLUMAT_SEKOLAH.bagiPihak,
-    lindungKP: false,
     guru: "semua",
   },
 };
@@ -376,7 +375,6 @@ function paparHasilGuru(d) {
   $("#b-cetak").onclick = () =>
     cetak(binaSurat(
       [{ nama: d.nama, no_kp: d.no_kp, no_gaji: d.no_gaji, lantikan }],
-      { lindungKP: false },
       CONFIG_SURAT_GURU
     ));
 }
@@ -1343,7 +1341,7 @@ function gabungSurat(halaman) {
     .join("")}</body></html>`;
 }
 
-function binaSurat(senaraiGuru, opsyen, config = S.config) {
+function binaSurat(senaraiGuru, config = S.config) {
   const maklumat = {
     nama: MAKLUMAT_SEKOLAH.nama,
     negeri: MAKLUMAT_SEKOLAH.negeri,
@@ -1356,7 +1354,7 @@ function binaSurat(senaraiGuru, opsyen, config = S.config) {
     jawatanPenandatangan: S.surat.jawatanPenandatangan,
     bagiPihak: S.surat.bagiPihak,
   };
-  return gabungSurat(senaraiGuru.map((g) => suratHTML(dataSurat(g, config, maklumat), opsyen)));
+  return gabungSurat(senaraiGuru.map((g) => suratHTML(dataSurat(g, config, maklumat))));
 }
 
 function cetak(html) {
@@ -1383,8 +1381,7 @@ function viewSurat() {
   const padanan = padanSurat(cariSurat);
   const dalamSenarai = cariSurat ? ada.filter((g) => padanan.includes(g) || String(g.id) === S.surat.guru) : ada;
   const pilihan = S.surat.guru === "semua" ? ada : ada.filter((g) => String(g.id) === S.surat.guru);
-  const opsyen = { lindungKP: S.surat.lindungKP };
-  const pratonton = pilihan.length ? binaSurat(pilihan.slice(0, 1), opsyen) : "";
+  const pratonton = pilihan.length ? binaSurat(pilihan.slice(0, 1)) : "";
 
   isi.innerHTML = `
   <div class="dua-lajur lebar-kanan">
@@ -1412,7 +1409,6 @@ function viewSurat() {
           <label>Jawatan penandatangan<input name="jawatanPenandatangan" value="${esc(S.surat.jawatanPenandatangan)}"></label>
           <label>b.p. (bagi pihak)<input name="bagiPihak" value="${esc(S.surat.bagiPihak)}" placeholder="cth. Pengetua"></label>
         </div>
-        <label class="semak"><input type="checkbox" name="lindungKP" ${S.surat.lindungKP ? "checked" : ""}> Tutup separa No. K/P</label>
         <div class="baris-butang"><button class="utama" type="button" id="b-cetak" ${pilihan.length ? "" : "disabled"}>
           Cetak ${pilihan.length > 1 ? `${pilihan.length} surat` : "surat"}</button></div>
         ${ada.length ? "" : '<p class="nota">Belum ada guru yang mempunyai lantikan.</p>'}
@@ -1453,11 +1449,10 @@ function viewSurat() {
       penandatangan: form.penandatangan.value,
       jawatanPenandatangan: form.jawatanPenandatangan.value,
       bagiPihak: form.bagiPihak.value,
-      lindungKP: form.lindungKP.checked,
     };
     viewSurat();
   };
-  $("#b-cetak").onclick = () => cetak(binaSurat(pilihan, opsyen));
+  $("#b-cetak").onclick = () => cetak(binaSurat(pilihan));
 }
 
 mula();

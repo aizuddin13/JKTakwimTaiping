@@ -88,12 +88,9 @@ export function dataSurat(guru, config, maklumatSekolah = {}) {
   };
 }
 
-// Render HTML sedia cetak mengikut format memograf. Elak kebocoran: no. K/P boleh ditutup separa.
+// Render HTML sedia cetak mengikut format memograf. No. K/P dan No. Gaji tidak dicetak.
 // Surat hanya memaparkan Bil., Jawatankuasa/Program dan Jawatan — nilai pemberat tidak pernah dipaparkan.
-export function suratHTML(data, { lindungKP = false } = {}) {
-  const kp = lindungKP && data.guru.no_kp
-    ? data.guru.no_kp.replace(/\d(?=\d{4})/g, "*")
-    : data.guru.no_kp;
+export function suratHTML(data) {
 
   const baris = data.lantikan.map((l) => `
       <tr>
@@ -152,7 +149,6 @@ export function suratHTML(data, { lindungKP = false } = {}) {
   .kaki img{width:18mm;height:18mm;display:block;margin:0 auto 1pt}
   .kaki .amanah{font-size:11pt}
   .janaan{font-style:italic;font-size:9.5pt;margin:8pt 0 0}
-  .nota{font-size:8.5pt;color:#444;margin:4pt 0 0}
 </style></head><body>
 <div class="surat">
   <div class="kepala"><span class="mara">mara</span><span class="memograf">memograf</span></div>
@@ -196,7 +192,6 @@ export function suratHTML(data, { lindungKP = false } = {}) {
     <div>${escapeHtml(data.negeri)}</div>
   </div>
   <p class="janaan">Surat ini adalah cetakan komputer dan tidak memerlukan tandatangan.</p>
-  <p class="nota">Nama: ${escapeHtml(data.guru.nama)} &nbsp;|&nbsp; No. K/P: ${escapeHtml(kp || "-")} &nbsp;|&nbsp; No. Gaji: ${escapeHtml(data.guru.no_gaji || "-")}</p>
 
   <div class="kaki">
     <img src="${LOGO_KAKI}" alt="MARA 60 Tahun, Menjunjung Amanah">
