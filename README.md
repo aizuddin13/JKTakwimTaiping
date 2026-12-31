@@ -2,11 +2,19 @@
 
 App agihan tugas jawatankuasa sekolah — agih tugas guru merentas jawatankuasa (kod A–E) berdasarkan sistem pemberat beban, dan jana surat lantikan automatik.
 
+## Dokumentasi
+
+| Untuk | Dokumen |
+|---|---|
+| Guru & staf | [Panduan guru](docs/panduan-guru.md): semak lantikan dan cetak surat |
+| Admin | [Panduan admin](docs/panduan-admin.md): urus lantikan, guru, jawatankuasa, pemberat dan surat |
+| Penyelenggara | [Dokumentasi teknikal](docs/teknikal.md): seni bina, pangkalan data, operasi dan sesi baharu |
+
 ## App
 
 Laman: **https://aizuddin13.github.io/JKTakwimTaiping/**
 
-- **Guru**: tiada log masuk. Masukkan No. Gaji untuk melihat lantikan sendiri dan mencetak surat lantikan (No. K/P bertopeng, tanpa pemberat). Had 10 cubaan gagal / 15 minit / IP, dan had global 100 cubaan gagal / 5 minit.
+- **Guru**: tiada log masuk. Masukkan No. Gaji untuk melihat lantikan sendiri dan mencetak surat lantikan (tanpa No. K/P dan pemberat). Had 10 cubaan gagal / 15 minit / IP, dan had global 100 cubaan gagal / 5 minit.
 - **Admin**: log masuk dengan email + kata laluan. Akaun admin didaftarkan secara manual (lihat di bawah). Tab: Papan Beban, Lantikan (dengan cadangan guru beban terendah), Guru (termasuk import dari Excel), Jawatankuasa, Pemberat, Surat Lantikan.
 
 Backend: Supabase projek `jk-takwim-taiping`.
@@ -17,22 +25,28 @@ Backend: Supabase projek `jk-takwim-taiping`.
 index.html                   UI (GitHub Pages)
 src/app.js                   Logik UI
 src/config.js                URL & kunci publishable Supabase
-data/pemberat_jawatan.json   Config pemberat (sumber tunggal nilai)
+data/pemberat_jawatan.json   Rujukan pemberat asal (tidak dibaca oleh app; nilai sebenar dalam jadual `jawatan`)
 src/pengiraanBeban.js        Kira pemberat jawatan & jumlah beban guru
 src/penyeimbang.js           Auto-balance slot kosong + kekangan umur/fizikal
 src/supabaseData.js          Jambatan data Supabase -> fungsi pengiraan
 src/tarikhProgram.js         Tarikh program + semakan tarikh bertindan / terlalu rapat bagi seorang guru
-src/suratLantikan.js         Jana surat lantikan format memograf MARA (HTML, topeng No. K/P, tarikh Hijrah)
+src/suratLantikan.js         Jana surat lantikan format memograf MARA (HTML, tarikh Hijrah, muka surat)
 supabase/schema.sql          Migration 1–2: jadual + RLS + seed pemberat
 supabase/pautan_login.sql    Migration 3: pautan login ikut email
 supabase/semak_lantikan.sql  Migration 4: semakan guru ikut No. Gaji + had cubaan
 supabase/perkongsian.sql     Migration 6: suis perkongsian lantikan kepada guru
-supabase/had_semakan.sql     Migration 7: IP dipercayai + had global untuk semakan (JALANKAN di SQL Editor)
+supabase/had_semakan.sql     Migration 7: IP dipercayai + had global untuk semakan
 supabase/jawatankuasa_2027.sql  Migration 8: selaraskan jawatankuasa dengan memo Sesi 2027
 supabase/intensiti_tarikh.sql   Migration 9: intensiti JK ikut KPI + tarikh program (amaran tarikh bertindan)
-supabase/seed_jawatankuasa.sql  97 jawatankuasa Sesi 2027 (A1–A20, B1–B14, C1–C13, D1–D11, E1–E39)
+supabase/unit_kokurikulum.sql   Migration 10: unit D3–D5 dalam semakan guru
+supabase/unit_lantikan.sql      Migration 11: tambah unit C13, D6, E6-1 (versi semasa semak_lantikan)
+supabase/seed_jawatankuasa.sql  Senarai awal jawatankuasa Sesi 2027 (kod sudah dinomborkan semula selepas ini)
 contoh/                      Contoh output
+docs/                        Panduan guru, panduan admin, dokumentasi teknikal
 ```
+
+> Semua migration sudah dipasang. **Jangan jalankan semula fail SQL lama**: kod jawatankuasa sudah dinomborkan semula,
+> jadi tarikh, skala dan nama akan ditulis pada jawatankuasa yang salah. Lihat [Fail SQL](docs/teknikal.md#fail-sql).
 
 ## Surat lantikan (format memograf MARA)
 
@@ -66,10 +80,10 @@ pemberat_akhir = asas_jawatan × faktor_tempoh × faktor_skala
 faktor_tempoh : tahunan = 1.0 , one-off = 0.7
 faktor_skala  : besar = 1.2 , sederhana = 1.0 , kecil = 0.8
                 one-off = saiz program; tahunan = intensiti kerja JK (ikut KPI memo 2027)
-beban_guru    = Σ semua pemberat jawatan guru
+beban_guru    = Σ pemberat jawatan guru (tidak termasuk jawatan kategori pengurusan)
 ```
 
-Nilai asas pemberat (Penyelaras = 10 hingga Penasihat = 2) ditala dalam `data/pemberat_jawatan.json` atau jadual `jawatan` di Supabase.
+Nilai asas pemberat ditala dalam tab **Pemberat** (jadual `jawatan` di Supabase).
 
 ## Keselamatan data
 
@@ -96,8 +110,8 @@ Nilai asas pemberat (Penyelaras = 10 hingga Penasihat = 2) ditala dalam `data/pe
 |---|---|---|
 | `kiraBebanGuru` | pengiraanBeban.js | Jumlah beban seorang guru |
 | `agihSeimbang` | penyeimbang.js | Agih slot kosong secara rata |
-| `semakKesesuaian` | penyeimbang.js | Amaran JK fizikal vs umur |
-| `muatDanKira` | supabaseData.js | Muat data Supabase + kira |
+| `semakKesesuaian` | penyeimbang.js | Amaran JK fizikal vs umur (paparan dimatikan) |
+| `muatConfig` | supabaseData.js | Muat pemberat & tetapan dari Supabase |
 | `suratHTML` | suratLantikan.js | Jana surat lantikan |
 | `semakTarikh` | tarikhProgram.js | Amaran program bertindan / terlalu rapat |
 

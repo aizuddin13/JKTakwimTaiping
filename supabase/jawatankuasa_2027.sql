@@ -1,5 +1,8 @@
+-- AMARAN: JANGAN jalankan semula pada pangkalan data sebenar. Kod jawatankuasa sudah dinomborkan semula selepas
+-- fail ini ditulis, jadi nilai di bawah akan ditulis pada jawatankuasa yang salah. Lihat docs/teknikal.md.
+
 -- Migration 8: selaraskan senarai jawatankuasa dengan MEMO Senarai Jawatankuasa MRSM Taiping Sesi 2027.
--- Selamat dijalankan berulang kali (idempotent). Lantikan sedia ada dikekalkan
+-- Lantikan sedia ada dikekalkan
 -- (baris dikemas kini ikut kod / dianjak kod, bukan dipadam).
 
 begin;

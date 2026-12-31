@@ -15,7 +15,7 @@
 --      walaupun IP dipalsukan dengan cara lain.
 -- Logik lain (suis perkongsian, had 10 gagal / 15 minit / IP, topeng No. K/P) tidak berubah.
 --
--- Jalankan di Supabase -> SQL Editor. Selamat dijalankan berulang kali.
+-- Sudah dipasang. JANGAN jalankan semula: semak_lantikan() sudah diganti oleh Migration 11 (unit_lantikan.sql).
 
 create index if not exists cubaan_semak_gagal_masa
   on private.cubaan_semak (masa) where not berjaya;
