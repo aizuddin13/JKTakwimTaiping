@@ -53,20 +53,29 @@ export function tarikhHijrah(t) {
   }
 }
 
-// Unit kokurikulum (D3 Sukan & Permainan, D4 Kelab & Persatuan, D5 Badan Beruniform).
-// Admin: lantikan.catatan. Semakan guru (semak_lantikan): medan 'unit'.
-const KOD_UNIT = ["D3", "D4", "D5"];
+// Unit lantikan: homeroom (C13), kokurikulum (D3 Sukan & Permainan, D4 Kelab & Persatuan, D5 Badan
+// Beruniform), badan kepimpinan pelajar (D6) dan rumah sukan (E6-1).
+// Admin: lantikan.catatan. Semakan guru (semak_lantikan): medan 'unit' — senarai kod mesti sepadan.
+// (Nama fungsi dikekalkan supaya app.js dan fail ini serasi walaupun salah satu masih dalam cache pelayar.)
+const KOD_UNIT = ["C13", "D3", "D4", "D5", "D6", "E6-1"];
 export function unitKokurikulum(l) {
   if (!l || !KOD_UNIT.includes(l.kod)) return "";
-  return String(l.unit ?? l.catatan ?? "").trim();
+  const unit = String(l.unit ?? l.catatan ?? "").trim();
+  // Catatan yang hanya mengulang jawatan (cth D6 "Ketua Penyelaras") bukan unit.
+  if (unit === String(l.jawatan ?? "").trim()) return "";
+  // Buang perkataan yang sudah ada dalam nama jawatankuasa:
+  // "Rumah Sukan (Nilam) Biru" -> "Nilam (Biru)", "Homeroom Capable T4" -> "Capable T4".
+  if (l.kod === "E6-1") return unit.replace(/^Rumah Sukan \(([^)]+)\)\s*(.+)$/, "$1 ($2)");
+  if (l.kod === "C13") return unit.replace(/^Homeroom\s+/, "");
+  return unit;
 }
 
 // Nama jawatankuasa beserta unit: "Jawatankuasa Sukan & Permainan (Bola Sepak)".
-// Unit yang sudah berkurungan, cth "Persatuan Bulan Sabit Merah (PBSM)", disambung dengan
-// sengkang supaya tiada kurungan berganda.
+// Jika unit sudah berkurungan, cth "Persatuan Bulan Sabit Merah (PBSM)", atau nama jawatankuasa
+// berakhir dengan kurungan, cth "... (SKP)", guna sengkang supaya tiada kurungan berganda.
 export function namaJkDenganUnit(jk, unit) {
   if (!unit) return jk || "";
-  return /[()]/.test(unit) ? `${jk} – ${unit}` : `${jk} (${unit})`;
+  return /[()]/.test(unit) || /\)\s*$/.test(jk || "") ? `${jk} – ${unit}` : `${jk} (${unit})`;
 }
 
 // Hasilkan struktur data surat (untuk render ke HTML/PDF/templat lain).
