@@ -68,8 +68,8 @@ function jarak(p, q) {
   return p.tamat < q.mula ? q.mula - p.tamat : p.mula - q.tamat;
 }
 
-// lantikan : [{ kod, jk, jawatan, tarikh }]  (lantikan aktif seorang guru)
-// abai     : [["E14","E15"], ...] pasangan program yang amarannya diabaikan
+// lantikan : [{ jk_id, kod, jk, jawatan, tarikh }]  (lantikan aktif seorang guru; kod boleh kosong)
+// abai     : [["E1","E2"], ...] pasangan program yang amarannya diabaikan
 // hariMin  : jarak minimum (hari) antara dua program sebelum diberi amaran
 // Pulangkan [{ a, b, jenis: "bertindan"|"dekat", jarak, mesej }]
 export function semakTarikh(lantikan, hariMin = 7, abai = []) {
@@ -77,11 +77,13 @@ export function semakTarikh(lantikan, hariMin = 7, abai = []) {
   // satu entri bagi setiap JK (guru mungkin ada >1 jawatan dalam JK sama)
   const ikutJK = new Map();
   for (const l of lantikan || []) {
-    if (!l.tarikh || ikutJK.has(l.kod)) continue;
+    const kunci = l.jk_id ?? l.kod ?? l.jk;
+    if (!l.tarikh || ikutJK.has(kunci)) continue;
     const { julat, ralat } = parseTarikh(l.tarikh);
-    if (!ralat && julat.length) ikutJK.set(l.kod, { ...l, julat });
+    if (!ralat && julat.length) ikutJK.set(kunci, { ...l, julat });
   }
   const senarai = [...ikutJK.values()];
+  const label = (x) => `${x.kod || x.jk} (${formatTarikh(x.tarikh)})`;
   const amaran = [];
   for (let i = 0; i < senarai.length; i++) {
     for (let j = i + 1; j < senarai.length; j++) {
@@ -94,8 +96,8 @@ export function semakTarikh(lantikan, hariMin = 7, abai = []) {
         amaran.push({
           a, b, jenis, jarak: terdekat,
           mesej: jenis === "bertindan"
-            ? `${a.kod} (${formatTarikh(a.tarikh)}) bertindan dengan ${b.kod} (${formatTarikh(b.tarikh)})`
-            : `${a.kod} (${formatTarikh(a.tarikh)}) hanya ${terdekat} hari dari ${b.kod} (${formatTarikh(b.tarikh)})`,
+            ? `${label(a)} bertindan dengan ${label(b)}`
+            : `${label(a)} hanya ${terdekat} hari dari ${label(b)}`,
         });
       }
     }

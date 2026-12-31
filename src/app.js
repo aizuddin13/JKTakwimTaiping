@@ -108,7 +108,8 @@ const labelBukanAdmin = (g) => {
 function kodSort(a = "", b = "") {
   const pa = /^([A-Za-z]+)(\d+)/.exec(a || "") || [null, a || "", "0"];
   const pb = /^([A-Za-z]+)(\d+)/.exec(b || "") || [null, b || "", "0"];
-  return pa[1].localeCompare(pb[1]) || Number(pa[2]) - Number(pb[2]);
+  return pa[1].localeCompare(pb[1]) || Number(pa[2]) - Number(pb[2]) ||
+    String(a || "").localeCompare(String(b || ""), "ms", { numeric: true }); // cth E6 sebelum E6-1
 }
 
 function toast(mesej, jenis = "ok") {
@@ -191,9 +192,9 @@ const lantikanUntukTarikh = (lantikan) =>
 function amaranTarikhJika(g, jk, jw = null) {
   if (!g || !jk?.tarikh) return [];
   if (S.kecualiPengurusan && jw?.kategori === "pengurusan") return [];
-  const sedia = lantikanUntukTarikh(g.lantikan).filter((l) => l.kod !== jk.kod);
-  return semakTarikh([...sedia, { kod: jk.kod, jk: jk.nama, tarikh: jk.tarikh }], hariMin(), ABAI_AMARAN_TARIKH)
-    .filter((a) => a.a.kod === jk.kod || a.b.kod === jk.kod);
+  const sedia = lantikanUntukTarikh(g.lantikan).filter((l) => l.jk_id !== jk.id);
+  return semakTarikh([...sedia, { jk_id: jk.id, kod: jk.kod, jk: jk.nama, tarikh: jk.tarikh }], hariMin(), ABAI_AMARAN_TARIKH)
+    .filter((a) => a.a.jk_id === jk.id || a.b.jk_id === jk.id);
 }
 
 const teksTarikh = (jk) => [jk?.tarikh ? formatTarikh(jk.tarikh) : "", jk?.tarikh_nota || ""].filter(Boolean).join(" · ");
@@ -539,7 +540,7 @@ function butiranLantikan(g) {
       return `<tr><td class="nowrap"><strong>${esc(l.kod)}</strong></td>
         <td>${esc(l.jk)}${tarikh ? `<span class="sub">📅 ${esc(tarikh)}</span>` : ""}</td>
         <td>${esc(l.jawatan)}${l.catatan ? `<span class="sub">${esc(l.catatan)}</span>` : ""}</td>
-        <td class="nowrap">${l.tempoh === "one_off" ? "One-off" : "Tahunan"} · ${esc(l.skala || "sederhana")}</td>
+        <td class="nowrap">${(b.tempoh || l.tempoh) === "one_off" ? "One-off" : "Tahunan"} · ${esc(l.skala || "sederhana")}</td>
         <td class="n">${pemberat}</td></tr>`;
     })
     .join("");
@@ -753,7 +754,7 @@ function viewLantikan() {
           .map(({ l, g, jw }, i) => {
             const p = kiraPemberat({ jawatan: jw?.nama, tempoh: jk.tempoh, skala: jk.skala }, S.config, indeks).pemberat;
             const gl = S.guruLengkap.find((x) => x.id === l.guru_id);
-            const tg = tagTarikh((gl?.amaranTarikh || []).filter((a) => a.a.kod === jk.kod || a.b.kod === jk.kod));
+            const tg = tagTarikh((gl?.amaranTarikh || []).filter((a) => a.a.jk_id === jk.id || a.b.jk_id === jk.id));
             const unit = (l.catatan || "").trim();
             const unitSebelum = i ? (ahli[i - 1].l.catatan || "").trim() : null;
             const tajuk = adaUnit && unit !== unitSebelum
@@ -900,6 +901,33 @@ function umurDariKP(kp) {
   return umur >= 18 && umur <= 75 ? umur : null;
 }
 
+// Baca teks import: satu orang sebaris. Jika baris mengandungi tab (tampal dari Excel), hanya tab
+// dikira pemisah supaya koma dalam sel (cth "SAINS, MATEMATIK") tidak menganjakkan lajur.
+function bacaImport(teks) {
+  const rekod = [], ralat = [];
+  String(teks || "").split(/\r?\n/).forEach((b, i) => {
+    if (!b.trim()) return;
+    const [nama, no_gaji, no_kp, jawatan, unit, email, gred] = b.split(b.includes("\t") ? "\t" : ",").map((x) => x.trim());
+    if (/^nama( penuh)?$/i.test(nama)) return; // baris tajuk
+    let kp = kosongJadiNull(no_kp)?.replace(/\D/g, "") || null;
+    // Excel membuang sifar di hadapan bagi No. K/P kelahiran 2000–2009.
+    if (kp?.length === 11 && umurDariKP(`0${kp}`)) kp = `0${kp}`;
+    if (!nama) return ralat.push(`Baris ${i + 1}: tiada nama.`);
+    if (kp && kp.length !== 12) return ralat.push(`Baris ${i + 1}: No. K/P mesti 12 digit.`);
+    rekod.push({
+      nama,
+      no_gaji: kosongJadiNull(no_gaji),
+      no_kp: kp,
+      umur: umurDariKP(kp),
+      jawatan_hakiki: kosongJadiNull(jawatan),
+      unit: kosongJadiNull(unit),
+      gred: kosongJadiNull(gred),
+      email: kosongJadiNull(email)?.toLowerCase() ?? null,
+    });
+  });
+  return { rekod, ralat };
+}
+
 function viewGuru() {
   const isi = $("#isi");
   const ed = S.guruEdit ? S.guru.find((g) => g.id === S.guruEdit) : null;
@@ -910,6 +938,10 @@ function viewGuru() {
   const senaraiGred = unik("gred");
   const senaraiJawatan = unik("jawatan_hakiki");
   const T = S.guruTapis;
+  // Buang penapis yang nilainya sudah tiada (cth selepas unit/gred terakhir diedit).
+  if (S.guruUnit && !senaraiUnit.includes(S.guruUnit)) S.guruUnit = "";
+  if (T.gred && !senaraiGred.includes(T.gred)) T.gred = "";
+  if (T.jawatan && !senaraiJawatan.includes(T.jawatan)) T.jawatan = "";
   const had = S.config?.tetapan?.had_umur_fizikal ?? 50;
   const cari = (S.guruCari || "").toLowerCase();
   const senarai = S.guru.filter((g) => {
@@ -1001,24 +1033,31 @@ function viewGuru() {
     </div>
   </div>`;
 
+  // Lukis semula senarai (carian/penapis) tanpa menghilangkan borang & teks import yang sedang diisi.
+  const lukisSemula = () => {
+    const medan = () => [...isi.querySelectorAll("#f-guru [name], #t-import")];
+    const nilai = medan().map((el) => el.value);
+    viewGuru();
+    medan().forEach((el, i) => { el.value = nilai[i]; });
+  };
   const iCari = $("#i-cari");
   iCari.oninput = () => {
     S.guruCari = iCari.value;
     const pos = iCari.selectionStart;
-    viewGuru();
+    lukisSemula();
     const baru = $("#i-cari");
     baru.focus();
     baru.setSelectionRange(pos, pos);
   };
   $("#s-unit").onchange = (e) => {
     S.guruUnit = e.target.value;
-    viewGuru();
+    lukisSemula();
   };
   [["t-gred", "gred"], ["t-jawatan", "jawatan"], ["t-peranan", "peranan"], ["t-jk", "jk"], ["t-umur", "umur"]]
     .forEach(([id, k]) => {
       $("#" + id).onchange = (e) => {
         S.guruTapis[k] = e.target.value;
-        viewGuru();
+        lukisSemula();
       };
     });
   const bReset = $("#b-reset-tapis");
@@ -1026,7 +1065,7 @@ function viewGuru() {
     S.guruCari = "";
     S.guruUnit = "";
     S.guruTapis = { gred: "", jawatan: "", peranan: "", jk: "", umur: "" };
-    viewGuru();
+    lukisSemula();
   };
 
   isi.querySelectorAll("[data-edit]").forEach((b) => {
@@ -1042,7 +1081,7 @@ function viewGuru() {
       const id = Number(b.dataset.padam);
       if (id === S.saya.id) return toast("Anda tidak boleh memadam akaun anda sendiri.", "ralat");
       const g = S.guru.find((x) => x.id === id);
-      if (!confirm(`Padam ${g?.nama}? Semua lantikannya (${bilLantikan(id)}) juga akan dipadam.`)) return;
+      if (!confirm(`Padam ${g?.nama}? Semua lantikannya (${S.lantikan.filter((l) => l.guru_id === id).length}) juga akan dipadam.`)) return;
       cuba(async () => {
         semak(await sb.from("guru").delete().eq("id", id));
         if (S.guruEdit === id) S.guruEdit = null;
@@ -1093,22 +1132,9 @@ function viewGuru() {
   };
 
   $("#b-import").onclick = () => {
-    const baris = $("#t-import").value.split(/\r?\n/).map((b) => b.trim()).filter(Boolean);
-    if (!baris.length) return toast("Tiada data untuk diimport.", "ralat");
-    const rekod = baris.map((b) => {
-      const [nama, no_gaji, no_kp, jawatan, unit, email, gred] = b.split(/\t|,/).map((x) => x.trim());
-      const kp = kosongJadiNull(no_kp)?.replace(/\D/g, "") || null;
-      return {
-        nama,
-        no_gaji: kosongJadiNull(no_gaji),
-        no_kp: kp,
-        umur: umurDariKP(kp),
-        jawatan_hakiki: kosongJadiNull(jawatan),
-        unit: kosongJadiNull(unit),
-        gred: kosongJadiNull(gred),
-        email: kosongJadiNull(email)?.toLowerCase() ?? null,
-      };
-    }).filter((r) => r.nama);
+    const { rekod, ralat } = bacaImport($("#t-import").value);
+    if (ralat.length) return toast(`Tiada rekod diimport. ${ralat.slice(0, 3).join(" ")}${ralat.length > 3 ? ` (+${ralat.length - 3} lagi)` : ""}`, "ralat");
+    if (!rekod.length) return toast("Tiada data untuk diimport.", "ralat");
     cuba(async () => {
       semak(await sb.from("guru").insert(rekod));
       $("#t-import").value = "";
@@ -1273,34 +1299,53 @@ function viewPemberat() {
     <section class="kad">
       <h3>Faktor & tetapan</h3>
       <form id="f-tetapan">
-        <label>Faktor tempoh one-off<input name="one_off" type="number" step="0.05" min="0" max="2" value="${c.faktor_tempoh.one_off}"></label>
+        <label>Faktor tempoh one-off<input name="one_off" type="number" required step="0.05" min="0" max="2" value="${c.faktor_tempoh.one_off}"></label>
         <div class="grid-3">
-          <label>Skala besar<input name="besar" type="number" step="0.05" min="0" max="3" value="${c.faktor_skala.besar}"></label>
-          <label>Sederhana<input name="sederhana" type="number" step="0.05" min="0" max="3" value="${c.faktor_skala.sederhana}"></label>
-          <label>Kecil<input name="kecil" type="number" step="0.05" min="0" max="3" value="${c.faktor_skala.kecil}"></label>
+          <label>Skala besar<input name="besar" type="number" required step="0.05" min="0" max="3" value="${c.faktor_skala.besar}"></label>
+          <label>Sederhana<input name="sederhana" type="number" required step="0.05" min="0" max="3" value="${c.faktor_skala.sederhana}"></label>
+          <label>Kecil<input name="kecil" type="number" required step="0.05" min="0" max="3" value="${c.faktor_skala.kecil}"></label>
         </div>
-        <label>Had umur JK fizikal<input name="had" type="number" min="18" max="75" value="${c.tetapan.had_umur_fizikal}"></label>
-        <label>Jarak minimum antara program (hari)<input name="jarak" type="number" min="0" max="60" value="${c.tetapan.jarak_minimum_hari ?? 7}"></label>
+        <label>Had umur JK fizikal<input name="had" type="number" required min="18" max="75" value="${c.tetapan.had_umur_fizikal}"></label>
+        <label>Jarak minimum antara program (hari)<input name="jarak" type="number" required min="0" max="60" value="${c.tetapan.jarak_minimum_hari ?? 7}"></label>
         <p class="nota">Faktor skala dikenakan pada semua JK: saiz program (one-off) dan intensiti kerja JK tahunan (ikut KPI). Guru diberi amaran jika dua programnya bertindan atau jaraknya kurang daripada nilai di atas.</p>
         <div class="baris-butang"><button class="utama" type="submit">Simpan tetapan</button></div>
       </form>
     </section>
   </div>`;
 
+  // Simpan satu baris melukis semula tab ini; kekalkan suntingan baris lain yang belum disimpan.
+  const nilaiAsal = (el) => el.tagName === "SELECT"
+    ? ([...el.options].find((o) => o.defaultSelected) || el.options[0]).value : el.defaultValue;
+  const segarkanKekalDraf = async (kecuali) => {
+    const draf = [...isi.querySelectorAll("[data-baris], #f-tetapan")]
+      .filter((bekas) => bekas !== kecuali)
+      .flatMap((bekas) => [...bekas.querySelectorAll("[name]")]
+        .filter((el) => el.value !== nilaiAsal(el))
+        .map((el) => [`${bekas.id ? "#" + bekas.id : `[data-baris="${bekas.dataset.baris}"]`} [name="${el.name}"]`, el.value]));
+    await segarkan();
+    if (S.tab !== "pemberat") return;
+    draf.forEach(([pemilih, nilai]) => {
+      const el = $(pemilih);
+      if (el) el.value = nilai;
+    });
+  };
+
   isi.querySelectorAll("[data-simpan]").forEach((b) => {
     b.onclick = () => {
       const tr = isi.querySelector(`[data-baris="${b.dataset.simpan}"]`);
+      const iAsas = $("[name=asas]", tr);
       const rekod = {
         nama: $("[name=nama]", tr).value.trim(),
-        asas: Number($("[name=asas]", tr).value),
+        asas: Number(iAsas.value),
         kategori: $("[name=kategori]", tr).value,
         tempoh_tetap: $("[name=tempoh_tetap]", tr).value || null,
       };
       if (!rekod.nama) return toast("Nama jawatan diperlukan.", "ralat");
+      if (iAsas.value === "" || !(rekod.asas >= 0 && rekod.asas <= 99)) return toast("Pemberat asas mesti nombor antara 0 hingga 99.", "ralat");
       cuba(async () => {
         if (b.dataset.simpan === "baru") semak(await sb.from("jawatan").insert(rekod));
         else semak(await sb.from("jawatan").update(rekod).eq("id", Number(b.dataset.simpan)));
-        await segarkan();
+        await segarkanKekalDraf(tr);
       }, "Pemberat disimpan.");
     };
   });
@@ -1310,7 +1355,7 @@ function viewPemberat() {
       if (!confirm("Padam jawatan ini?")) return;
       cuba(async () => {
         semak(await sb.from("jawatan").delete().eq("id", Number(b.dataset.padam)));
-        await segarkan();
+        await segarkanKekalDraf(isi.querySelector(`[data-baris="${b.dataset.padam}"]`));
       }, "Jawatan dipadam.");
     };
   });
@@ -1326,7 +1371,7 @@ function viewPemberat() {
     ];
     cuba(async () => {
       semak(await sb.from("tetapan").upsert(rekod));
-      await segarkan();
+      await segarkanKekalDraf(form);
     }, "Tetapan disimpan.");
   };
 }
@@ -1375,16 +1420,23 @@ function cetak(html) {
   w.document.write(html);
   w.document.close();
   paginasi(w.document);
-  setTimeout(() => {
+  // Tunggu logo siap dimuat (maksimum 5 saat) supaya surat tidak dicetak tanpa logo.
+  const logo = [...w.document.images].map((img) => img.complete ? null
+    : new Promise((ok) => { img.onload = img.onerror = ok; }));
+  const lengah = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  Promise.all([lengah(400), Promise.race([Promise.all(logo), lengah(5000)])]).then(() => {
+    if (w.closed) return;
     w.focus();
     w.print();
-  }, 400);
+  });
 }
 
 function viewSurat() {
   const isi = $("#isi");
   // Rekod placeholder (cth MR. JSS, CIKGU FIZIK) tidak dicetak surat.
   const ada = S.guruLengkap.filter((g) => g.lantikan.length && !isPlaceholder(g));
+  // Guru yang dipilih sebelum ini mungkin sudah dipadam / tiada lantikan lagi.
+  if (S.surat.guru !== "semua" && !ada.some((g) => String(g.id) === S.surat.guru)) S.surat.guru = "semua";
   const padanSurat = (teks) => {
     const c = (teks || "").trim().toLowerCase();
     return c ? ada.filter((g) => String(g.nama || "").toLowerCase().includes(c) || String(g.no_gaji || "").includes(c)) : ada;
@@ -1392,8 +1444,7 @@ function viewSurat() {
   const cariSurat = (S.suratCari || "").trim();
   const padanan = padanSurat(cariSurat);
   const dalamSenarai = cariSurat ? ada.filter((g) => padanan.includes(g) || String(g.id) === S.surat.guru) : ada;
-  const pilihan = S.surat.guru === "semua" ? ada : ada.filter((g) => String(g.id) === S.surat.guru);
-  const pratonton = pilihan.length ? binaSurat(pilihan.slice(0, 1)) : "";
+  const pilihan = () => (S.surat.guru === "semua" ? ada : ada.filter((g) => String(g.id) === S.surat.guru));
 
   isi.innerHTML = `
   <div class="dua-lajur lebar-kanan">
@@ -1424,24 +1475,32 @@ function viewSurat() {
         <label>Saiz kertas<select name="saiz">
           ${Object.entries(SAIZ_KERTAS).map(([k, v]) => `<option value="${k}" ${S.surat.saiz === k ? "selected" : ""}>${esc(v.label)}</option>`).join("")}
         </select></label>
-        <div class="baris-butang"><button class="utama" type="button" id="b-cetak" ${pilihan.length ? "" : "disabled"}>
-          Cetak ${pilihan.length > 1 ? `${pilihan.length} surat` : "surat"}</button></div>
+        <div class="baris-butang"><button class="utama" type="button" id="b-cetak"></button></div>
         ${ada.length ? "" : '<p class="nota">Belum ada guru yang mempunyai lantikan.</p>'}
       </form>
     </section>
     <section class="kad">
-      <h3>Pratonton${pilihan.length > 1 ? " (surat pertama)" : ""}</h3>
-      ${pratonton ? `<iframe class="pratonton" id="ifr"></iframe>` : '<p class="kosong">Tiada surat untuk dipratonton.</p>'}
+      <h3 id="t-pratonton"></h3>
+      ${ada.length ? `<iframe class="pratonton" id="ifr"></iframe>` : '<p class="kosong">Tiada surat untuk dipratonton.</p>'}
     </section>
   </div>`;
 
-  if (pratonton) {
-    const ifr = $("#ifr");
-    ifr.onload = () => paginasi(ifr.contentDocument);
-    ifr.srcdoc = pratonton;
-  }
-
   const form = $("#f-surat");
+  // Kemas kini pratonton & butang sahaja. Borang tidak dilukis semula supaya fokus kekal semasa
+  // menaip dan klik "Cetak" terus selepas mengubah medan tidak hilang.
+  const kemasPratonton = () => {
+    const senarai = pilihan();
+    $("#b-cetak").textContent = `Cetak ${senarai.length > 1 ? `${senarai.length} surat` : "surat"}`;
+    $("#b-cetak").disabled = !senarai.length;
+    $("#t-pratonton").textContent = `Pratonton${senarai.length > 1 ? " (surat pertama)" : ""}`;
+    form.tarikhHijrah.placeholder = tarikhHijrah(S.surat.tarikh);
+    const ifr = $("#ifr");
+    if (!ifr || !senarai.length) return;
+    ifr.onload = () => paginasi(ifr.contentDocument);
+    ifr.srcdoc = binaSurat(senarai.slice(0, 1));
+  };
+  kemasPratonton();
+
   const iCari = $("#i-surat-cari");
   iCari.onchange = (e) => e.stopPropagation();
   iCari.oninput = () => {
@@ -1470,9 +1529,9 @@ function viewSurat() {
       bagiPihak: form.bagiPihak.value,
       saiz: form.saiz.value,
     };
-    viewSurat();
+    kemasPratonton();
   };
-  $("#b-cetak").onclick = () => cetak(binaSurat(pilihan));
+  $("#b-cetak").onclick = () => cetak(binaSurat(pilihan()));
 }
 
 mula();
