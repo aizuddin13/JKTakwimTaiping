@@ -94,7 +94,7 @@ export function dataSurat(guru, config, maklumatSekolah = {}) {
     tarikh,
     tarikhMasihi: tarikhMasihi(tarikh),
     tarikhHijrah: maklumatSekolah.tarikhHijrah || tarikhHijrah(tarikh),
-    rujukan: maklumatSekolah.rujukan || "MRSMTPG.100-4/1/1 (   )",
+    rujukan: maklumatSekolah.rujukan || "MRSMTPG.100-4/1/4 (   )",
     daripada: maklumatSekolah.daripada || `Pengetua ${sekolah}, ${negeri}`,
     salinan: maklumatSekolah.salinan || "",
     guru: { nama: guru.nama, no_kp: guru.no_kp || "", no_gaji: guru.no_gaji || "", jawatan: guru.jawatan_hakiki || "" },

@@ -10,7 +10,7 @@ export const MAKLUMAT_SEKOLAH = {
   nama: "Maktab Rendah Sains MARA Taiping",
   negeri: "Perak",
   sesi: "2027",
-  rujukan: "MRSMTPG.100-4/1/1 (   )",          // Rujuk Kami
+  rujukan: "MRSMTPG.100-4/1/4 (   )",          // Rujuk Kami
   penandatangan: "ARIFAH ILYANA BINTI ABDUL RAHMAN",
   jawatanPenandatangan: "Pengetua",
   bagiPihak: "",                                // cth. "Pengetua" jika ditandatangani b.p. (bagi pihak)
