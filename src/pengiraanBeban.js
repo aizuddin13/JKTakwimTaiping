@@ -14,7 +14,7 @@
 function normalisasi(teks) {
   return String(teks || "")
     .toLowerCase()
-    .replace(/timb\.?/g, "timbalan")
+    .replace(/\btimb\b\.?/g, "timbalan")
     .replace(/[^a-z0-9 ]/g, " ")
     .replace(/\s+/g, " ")
     .trim();

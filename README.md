@@ -86,8 +86,9 @@ Nilai asas pemberat (Penyelaras = 10 hingga Penasihat = 2) ditala dalam `data/pe
 - **Tarikh program:** lajur `tarikh` (cth `11/1/2027 - 15/1/2027; 16/3/2027`) dan `tarikh_nota` (cth "Kalendar PG").
   Guru yang dilantik dalam dua program bertindan atau jaraknya kurang daripada `jarak_minimum_hari` (lalai 7, tab Pemberat)
   ditanda ⚠ di Papan Beban & Lantikan; "Cadang guru" mengelakkan guru sebegini.
-- **Abai amaran:** pasangan program yang memang dirancang serentak (cth E14 & E15 Pendaftaran) disenaraikan dalam
+- **Abai amaran:** pasangan program yang memang dirancang serentak (cth E1 & E2 Pendaftaran) disenaraikan dalam
   `ABAI_AMARAN_TARIKH` di `src/config.js` — amaran antara pasangan ini tidak dipaparkan.
+  Senarai ini ikut kod semasa: kemas kini apabila kod program dinomborkan semula.
 
 ## Fungsi utama
 
