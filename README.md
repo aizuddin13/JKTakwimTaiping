@@ -7,7 +7,7 @@ App agihan tugas jawatankuasa sekolah — agih tugas guru merentas jawatankuasa 
 Laman: **https://aizuddin13.github.io/JKTakwimTaiping/**
 
 - **Guru**: tiada log masuk. Masukkan No. Gaji untuk melihat lantikan sendiri dan mencetak surat lantikan (No. K/P bertopeng, tanpa pemberat). Had 10 cubaan gagal / 15 minit / IP, dan had global 100 cubaan gagal / 5 minit.
-- **Admin**: log masuk dengan email + kata laluan. Akaun admin didaftarkan secara manual (lihat di bawah). Tab: Papan Beban, Lantikan (dengan cadangan guru beban terendah), Guru (termasuk import dari Excel), Jawatankuasa, Pemberat, Surat Lantikan.
+- **Admin**: log masuk dengan email + kata laluan. Akaun admin didaftarkan secara manual (lihat di bawah). Tab: Papan Beban, Lantikan (dengan cadangan guru beban terendah), Guru (termasuk import dari Excel), Jawatankuasa, Pemberat, Surat Lantikan, Rekod Perubahan.
 
 Backend: Supabase projek `jk-takwim-taiping`.
 
@@ -30,6 +30,7 @@ supabase/perkongsian.sql     Migration 6: suis perkongsian lantikan kepada guru
 supabase/had_semakan.sql     Migration 7: IP dipercayai + had global untuk semakan (JALANKAN di SQL Editor)
 supabase/jawatankuasa_2027.sql  Migration 8: selaraskan jawatankuasa dengan memo Sesi 2027
 supabase/intensiti_tarikh.sql   Migration 9: intensiti JK ikut KPI + tarikh program (amaran tarikh bertindan)
+supabase/log_perubahan.sql      Migration 12: rekod perubahan (admin mana ubah apa, bila) melalui trigger
 supabase/seed_jawatankuasa.sql  97 jawatankuasa Sesi 2027 (A1–A20, B1–B14, C1–C13, D1–D11, E1–E39)
 contoh/                      Contoh output
 ```
@@ -77,6 +78,7 @@ Nilai asas pemberat (Penyelaras = 10 hingga Penasihat = 2) ditala dalam `data/pe
 - No. K/P & No. Gaji dilindungi di peringkat pangkalan data.
 - Jawatankuasa & pemberat boleh ditambah/dibuang/dinamakan semula oleh admin.
 - Semakan No. Gaji (tanpa log masuk) dihadkan ikut IP yang dipercayai (`cf-connecting-ip` / elemen terakhir `x-forwarded-for`) dan had global — lihat `supabase/had_semakan.sql`.
+- Perubahan pada guru, jawatankuasa, jawatan, lantikan dan tetapan dicatat dalam `log_perubahan` bersama nama admin. Admin boleh membaca sahaja; No. K/P & No. Gaji tidak disimpan dalam rekod.
 - Pustaka `supabase-js` dipin pada versi tepat di `src/app.js`; `index.html` menetapkan Content Security Policy (skrip hanya dari laman ini & esm.sh, sambungan hanya ke Supabase). Jika URL Supabase ditukar di `src/config.js`, kemas kini juga `connect-src` dalam `index.html`.
 
 ## Intensiti beban & amaran tarikh

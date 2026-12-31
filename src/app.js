@@ -43,6 +43,7 @@ const S = {
   bebanJawatan: "",
   guruTapis: { gred: "", jawatan: "", peranan: "", jk: "", umur: "" },
   jkEdit: null,
+  logTapis: { oleh: "", jadual: "", tindakan: "", cari: "" },
   surat: {
     sesi: MAKLUMAT_SEKOLAH.sesi,
     tarikh: tarikhTempatan(),
@@ -401,6 +402,7 @@ const TAB_ADMIN = [
   ["jk", "Jawatankuasa"],
   ["pemberat", "Pemberat"],
   ["surat", "Surat Lantikan"],
+  ["log", "Rekod Perubahan"],
 ];
 
 function render() {
@@ -452,7 +454,136 @@ function render() {
     jk: viewJK,
     pemberat: viewPemberat,
     surat: viewSurat,
+    log: viewLog,
   })[S.tab]();
+}
+
+// ---------- Rekod perubahan ----------
+// Dicatat oleh trigger dalam pangkalan data (supabase/log_perubahan.sql); app hanya membaca.
+
+const LOG_SAIZ = 100;
+const LOG_JADUAL = { lantikan: "Lantikan", guru: "Guru", jawatankuasa: "Jawatankuasa", jawatan: "Jawatan & pemberat", tetapan: "Tetapan" };
+const LOG_TINDAKAN = { TAMBAH: ["Tambah", "ok"], UBAH: ["Ubah", "fizikal"], PADAM: ["Padam", "padam"] };
+const LOG_MEDAN = {
+  guru: "Guru", jawatankuasa: "Jawatankuasa", jawatan: "Jawatan", catatan: "Unit / catatan", nama: "Nama",
+  no_kp: "No. K/P", no_gaji: "No. Gaji", email: "Email", jawatan_hakiki: "Jawatan hakiki", gred: "Gred", unit: "Unit",
+  peranan: "Peranan", kod: "Kod", kategori: "Kategori", tempoh: "Tempoh", skala: "Skala / intensiti", fizikal: "Program fizikal",
+  aktif: "Aktif", tarikh: "Tarikh", tarikh_nota: "Nota tarikh", asas: "Pemberat asas", tempoh_tetap: "Tempoh tetap",
+  nota: "Nota", nilai: "Nilai",
+};
+const logMasa = (t) => new Date(t).toLocaleString("ms-MY", {
+  timeZone: "Asia/Kuala_Lumpur", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit",
+});
+
+function logNilai(v) {
+  if (v === null || v === undefined) return "(kosong)";
+  if (v === true) return "Ya";
+  if (v === false) return "Tidak";
+  if (v === "one_off") return "One-off";
+  if (v === "tahunan") return "Sepanjang tahun";
+  const teks = typeof v === "object" ? JSON.stringify(v) : String(v);
+  return teks.length > 160 ? `${teks.slice(0, 160)}…` : teks;
+}
+
+function logButiran(x) {
+  if (x.jadual === "tetapan" && x.rekod_id === "perkongsian_dibuka") {
+    const baru = (x.perubahan || []).find((u) => u.medan === "nilai")?.baru;
+    return baru === true ? "Dibuka" : baru === false ? "Ditutup" : "";
+  }
+  return (x.perubahan || [])
+    // Nama guru, jawatankuasa dan kod sudah ada dalam lajur Perkara apabila rekod ditambah / dipadam.
+    .filter((u) => x.tindakan === "UBAH" || !["guru", "jawatankuasa", "nama", "kod"].includes(u.medan))
+    .map((u) => {
+      const medan = `<strong>${esc(LOG_MEDAN[u.medan] || u.medan)}</strong>`;
+      if (["no_kp", "no_gaji"].includes(u.medan)) return x.tindakan === "UBAH" ? `${medan} ditukar` : "";
+      if (x.tindakan === "UBAH") return `${medan}: ${esc(logNilai(u.lama))} → ${esc(logNilai(u.baru))}`;
+      return `${medan}: ${esc(logNilai(x.tindakan === "PADAM" ? u.lama : u.baru))}`;
+    })
+    .filter(Boolean).join("<br>");
+}
+
+function viewLog() {
+  const isi = $("#isi");
+  const f = S.logTapis;
+  const admin = S.guru.filter((g) => g.peranan === "admin").map((g) => g.nama);
+  const ops = (pilihan, kini) => pilihan.map(([k, v]) => `<option value="${esc(k)}" ${kini === k ? "selected" : ""}>${esc(v)}</option>`).join("");
+  isi.innerHTML = `
+  <section class="kad">
+    <div class="bar-alat"><h3>Rekod perubahan</h3><button class="sekunder kecil" id="b-log-segar">Muat semula</button></div>
+    <p class="nota">Setiap perubahan direkod secara automatik bersama nama admin sejak 31 Disember 2026. Rekod ini tidak boleh diubah atau dipadam melalui apps.</p>
+    <div class="bar-alat tapis-guru">
+      <select data-log="oleh"><option value="">Semua admin</option>${ops(admin.map((n) => [n, n]), f.oleh)}</select>
+      <select data-log="jadual"><option value="">Semua perkara</option>${ops(Object.entries(LOG_JADUAL), f.jadual)}</select>
+      <select data-log="tindakan"><option value="">Semua tindakan</option>${ops(Object.entries(LOG_TINDAKAN).map(([k, [v]]) => [k, v]), f.tindakan)}</select>
+      <input type="search" id="i-log-cari" placeholder="Cari nama guru atau jawatankuasa…" value="${esc(f.cari)}" autocomplete="off" style="flex:1 1 220px;width:auto;margin:0">
+    </div>
+    <table class="jadual">
+      <thead><tr><th>Masa</th><th>Admin</th><th>Tindakan</th><th>Perkara</th><th>Butiran</th></tr></thead>
+      <tbody id="log-isi"></tbody>
+    </table>
+    <div class="baris-butang"><button class="sekunder" id="b-log-lagi" hidden>Muat lagi</button></div>
+  </section>`;
+
+  const badan = $("#log-isi");
+  const lagi = $("#b-log-lagi");
+  let terakhir = null;   // id terkecil yang sudah dipapar
+  let giliran = 0;       // abaikan jawapan lama jika tapisan sudah bertukar
+
+  const muat = async (mula) => {
+    const no = ++giliran;
+    if (mula) {
+      terakhir = null;
+      badan.innerHTML = `<tr><td colspan="5" class="kosong">Memuatkan…</td></tr>`;
+    }
+    lagi.disabled = true;
+    try {
+      let q = sb.from("log_perubahan").select("*").order("id", { ascending: false }).limit(LOG_SAIZ);
+      if (f.oleh) q = q.eq("oleh", f.oleh);
+      if (f.jadual) q = q.eq("jadual", f.jadual);
+      if (f.tindakan) q = q.eq("tindakan", f.tindakan);
+      if (f.cari.trim()) q = q.ilike("sasaran", `%${f.cari.trim().replace(/[\\%_]/g, "\\$&")}%`);
+      if (terakhir) q = q.lt("id", terakhir);
+      const data = semak(await q);
+      if (no !== giliran || !badan.isConnected) return;
+      const baris = data.map((x) => {
+        const [label, kelas] = LOG_TINDAKAN[x.tindakan] || [x.tindakan, ""];
+        const perkara = x.rekod_id === "perkongsian_dibuka" ? "Perkongsian lantikan kepada guru" : x.sasaran;
+        return `<tr><td class="nowrap">${esc(logMasa(x.masa))}</td><td>${esc(x.oleh)}</td>
+          <td><span class="tag ${kelas}">${esc(label)}</span></td>
+          <td>${esc(perkara)}<span class="sub">${esc(LOG_JADUAL[x.jadual] || x.jadual)}</span></td>
+          <td>${logButiran(x)}</td></tr>`;
+      }).join("");
+      if (mula) badan.innerHTML = baris || `<tr><td colspan="5" class="kosong">Tiada perubahan direkodkan.</td></tr>`;
+      else badan.insertAdjacentHTML("beforeend", baris);
+      if (data.length) terakhir = data[data.length - 1].id;
+      lagi.hidden = data.length < LOG_SAIZ;
+    } catch (e) {
+      if (no !== giliran || !badan.isConnected) return;
+      console.error(e);
+      if (mula) badan.innerHTML = `<tr><td colspan="5" class="kosong">Rekod tidak dapat dimuatkan.</td></tr>`;
+      toast(mesejRalat(e), "ralat");
+    } finally {
+      if (no === giliran) lagi.disabled = false;
+    }
+  };
+
+  isi.querySelectorAll("[data-log]").forEach((s) => {
+    s.classList.toggle("aktif", !!s.value);
+    s.onchange = () => {
+      f[s.dataset.log] = s.value;
+      s.classList.toggle("aktif", !!s.value);
+      muat(true);
+    };
+  });
+  let tangguh;
+  $("#i-log-cari").oninput = (e) => {
+    f.cari = e.target.value;
+    clearTimeout(tangguh);
+    tangguh = setTimeout(() => badan.isConnected && muat(true), 300);
+  };
+  $("#b-log-segar").onclick = () => muat(true);
+  lagi.onclick = () => muat(false);
+  muat(true);
 }
 
 // ---------- Tukar kata laluan ----------
