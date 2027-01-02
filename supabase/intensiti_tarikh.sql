@@ -1,5 +1,7 @@
+-- AMARAN: JANGAN jalankan semula pada pangkalan data sebenar. Kod jawatankuasa sudah dinomborkan semula selepas
+-- fail ini ditulis, jadi nilai di bawah akan ditulis pada jawatankuasa yang salah. Lihat docs/teknikal.md.
+
 -- Migration 9: intensiti beban JK (daripada KPI memo Sesi 2027) + tarikh program & amaran tarikh.
--- Selamat dijalankan berulang kali.
 --
 -- 1) skala kini dikira untuk SEMUA JK (src/pengiraanBeban.js):
 --      one-off : saiz program

@@ -1,8 +1,10 @@
+-- AMARAN: JANGAN jalankan semula pada pangkalan data sebenar. Kod jawatankuasa sudah dinomborkan semula selepas
+-- fail ini ditulis, jadi nilai di bawah akan ditulis pada jawatankuasa yang salah. Lihat docs/teknikal.md.
+
 -- Senarai jawatankuasa daripada MEMO Senarai Jawatankuasa MRSM Taiping Sesi 2027 (97 jawatankuasa;
 -- B14 Pemerkasaan Bitara ada dalam senarai ahli memo walaupun tiada dalam jadual ringkasan).
 -- A–D: jawatankuasa tetap (tahunan). E: program rasmi maktab (one-off).
 -- skala hanya memberi kesan pada one-off. fizikal = program sukan/kem lasak.
--- Pangkalan data sedia ada: jalankan supabase/jawatankuasa_2027.sql (Migration 8) untuk menyelaraskan.
 
 insert into jawatankuasa (kod, nama, kategori, tempoh, skala, fizikal) values
 -- A: Pengurusan dan Pentadbiran
