@@ -1,0 +1,33 @@
+# Supabase pelan percuma di-pause selepas ~7 hari kurang aktiviti (cth. cuti sekolah).
+# Aliran ini membuat satu bacaan kecil ke pangkalan data setiap hari.
+# Tiada data didedahkan: tanpa log masuk, RLS memulangkan senarai kosong.
+name: Kekalkan Supabase aktif
+
+on:
+  schedule:
+    - cron: "23 2 * * *" # 10:23 pagi waktu Malaysia
+  workflow_dispatch: # butang "Run workflow" untuk jalankan sendiri
+
+permissions:
+  contents: read
+
+jobs:
+  baca:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Baca pangkalan data
+        run: |
+          # URL & kunci publishable diambil dari src/config.js (sumber tunggal).
+          url=$(sed -n 's/^export const SUPABASE_URL = "\(.*\)";.*/\1/p' src/config.js)
+          kunci=$(sed -n 's/^export const SUPABASE_KEY = "\(.*\)";.*/\1/p' src/config.js)
+          if [ -z "$url" ] || [ -z "$kunci" ]; then
+            echo "::error::SUPABASE_URL / SUPABASE_KEY tidak dijumpai dalam src/config.js"
+            exit 1
+          fi
+          curl --fail --silent --show-error --max-time 30 \
+            --retry 4 --retry-delay 15 --retry-all-errors \
+            --output /dev/null --write-out 'Supabase menjawab: HTTP %{http_code}\n' \
+            --header "apikey: $kunci" \
+            "$url/rest/v1/jawatan?select=id&limit=1"

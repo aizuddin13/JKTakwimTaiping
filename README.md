@@ -87,6 +87,15 @@ beban_guru    = Σ pemberat jawatan guru (tidak termasuk jawatan kategori pengur
 
 Nilai asas pemberat ditala dalam tab **Pemberat** (jadual `jawatan` di Supabase).
 
+## Elak Supabase di-pause
+
+Projek Supabase pelan percuma di-pause selepas kira-kira 7 hari kurang aktiviti. `.github/workflows/kekal-aktif.yml`
+membaca pangkalan data sekali sehari (10:23 pagi) untuk mengelakkannya; ini membantu tetapi tidak dijamin oleh Supabase.
+
+- Jalankan sendiri: GitHub → **Actions → Kekalkan Supabase aktif → Run workflow**.
+- GitHub mematikan jadual ini jika repo public tiada aktiviti selama 60 hari. Hidupkan semula di halaman yang sama (**Enable workflow**).
+- Jika projek sudah di-pause: dashboard Supabase → **Restore project**.
+
 ## Keselamatan data
 
 - RLS: guru hanya nampak rekod & lantikan **sendiri**; admin urus semua.
