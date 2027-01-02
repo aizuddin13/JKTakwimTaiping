@@ -93,6 +93,7 @@ export function dataSurat(guru, config, maklumatSekolah = {}) {
     sesi,
     tarikh,
     tarikhMasihi: tarikhMasihi(tarikh),
+    berkuatKuasa: tarikhPanjang(maklumatSekolah.berkuatKuasa),
     tarikhHijrah: maklumatSekolah.tarikhHijrah || tarikhHijrah(tarikh),
     rujukan: maklumatSekolah.rujukan || "MRSMTPG.100-4/1/4 (   )",
     daripada: maklumatSekolah.daripada || `Pengetua ${sekolah}, ${negeri}`,
@@ -141,6 +142,7 @@ export function suratHTML(data, { saiz = "A4" } = {}) {
       </tr>`).join("");
 
   const sesi = data.sesi ? ` bagi Sesi ${escapeHtml(data.sesi)}` : "";
+  const kuatKuasa = data.berkuatKuasa ? ` berkuat kuasa mulai ${escapeHtml(data.berkuatKuasa)}` : "";
   const bil = data.lantikan.length;
 
   return `<!DOCTYPE html>
@@ -228,7 +230,7 @@ export function suratHTML(data, { saiz = "A4" } = {}) {
   <h1>${escapeHtml(data.tajuk)}</h1>
 
   <p>Dengan segala hormatnya perkara di atas adalah dirujuk.</p>
-  <p class="ikut">Sukacita dimaklumkan bahawa tuan/puan telah dilantik untuk memegang jawatan dalam ${bil === 1 ? "jawatankuasa" : `${bil} jawatankuasa`} berikut${sesi}:</p>
+  <p class="ikut">Sukacita dimaklumkan bahawa tuan/puan telah dilantik untuk memegang jawatan dalam ${bil === 1 ? "jawatankuasa" : `${bil} jawatankuasa`} berikut${sesi}${kuatKuasa}:</p>
   <table class="lantikan">
     <thead><tr><th class="t" style="width:32px">Bil.</th><th>Jawatankuasa / Program</th><th style="width:30%">Jawatan</th></tr></thead>
     <tbody>${baris}</tbody>

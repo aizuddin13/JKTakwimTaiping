@@ -154,6 +154,8 @@ Contoh: Setiausaha (asas 8) bagi program one-off (0.7) berskala besar (1.2) = 8 
 2. Semak sesi, tarikh, Rujuk Kami, penandatangan dan saiz kertas.
 3. Lihat pratonton, kemudian tekan **Cetak**.
 
+- Tarikh surat dan tarikh **Berkuat kuasa mulai** ialah 1 Januari 2027 secara lalai. Ubahan dalam tab ini tidak
+  mengubah surat yang dicetak guru sendiri; nilai lalai itu ditetapkan dalam `src/config.js`.
 - Tarikh Hijrah dikira automatik dan mungkin tersasar sehari. Taip untuk menimpanya.
 - Isi **b.p.** jika surat ditandatangani bagi pihak Pengetua.
 - Nilai pemberat, No. K/P dan No. Gaji tidak dicetak.

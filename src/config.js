@@ -10,6 +10,8 @@ export const MAKLUMAT_SEKOLAH = {
   nama: "Maktab Rendah Sains MARA Taiping",
   negeri: "Perak",
   sesi: "2027",
+  tarikh: "2027-01-01",                         // tarikh surat (YYYY-MM-DD); kosong = tarikh hari dicetak
+  berkuatKuasa: "2027-01-01",                   // lantikan berkuat kuasa mulai; kosong = tidak dicetak
   rujukan: "MRSMTPG.100-4/1/4 (   )",          // Rujuk Kami
   penandatangan: "ARIFAH ILYANA BINTI ABDUL RAHMAN",
   jawatanPenandatangan: "Pengetua",

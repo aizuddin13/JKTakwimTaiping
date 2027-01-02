@@ -23,7 +23,7 @@ dipaparkan, contohnya *Jawatankuasa Sukan & Permainan (Bola Sepak)*.
 1. Tekan **Cetak surat lantikan**. Surat dibuka dalam tetingkap baharu bersama kotak cetakan.
 2. Pilih pencetak, atau pilih **Save as PDF** untuk menyimpannya.
 
-Surat dicetak pada kertas A4 dengan tarikh hari anda mencetaknya.
+Surat dicetak pada kertas A4 bertarikh 1 Januari 2027, iaitu tarikh lantikan berkuat kuasa.
 Surat ini cetakan komputer dan tidak memerlukan tandatangan.
 
 ## Jika ada masalah

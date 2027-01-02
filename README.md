@@ -58,15 +58,15 @@ pembukaan "Dengan segala hormatnya perkara di atas adalah dirujuk.", jadual lant
 cogan kata (MALAYSIA MADANI / BERKHIDMAT UNTUK NEGARA / LUAR BANDAR SEJAHTERA),
 "Saya yang menjalankan amanah," + nama & jawatan penandatangan, dan kaki logo MARA 60 tahun "Amanah Rakyat".
 
-- Nilai lalai (nama sekolah, negeri, Rujuk Kami, nama & jawatan penandatangan) di `src/config.js` (`MAKLUMAT_SEKOLAH`).
-- Dalam tab **Surat Lantikan** admin boleh mengubah sesi, tarikh, tarikh Hijrah (dikira automatik ±1 hari, boleh ditimpa),
+- Nilai lalai (nama sekolah, negeri, tarikh surat, tarikh berkuat kuasa, Rujuk Kami, nama & jawatan penandatangan) di `src/config.js` (`MAKLUMAT_SEKOLAH`).
+- Dalam tab **Surat Lantikan** admin boleh mengubah sesi, tarikh berkuat kuasa, tarikh surat, tarikh Hijrah (dikira automatik ±1 hari, boleh ditimpa),
   Rujuk Kami, salinan kepada, penandatangan, jawatan, dan "b.p." (bagi pihak).
 - Jadual dalam surat hanya memaparkan Bil., Jawatankuasa/Program dan Jawatan — nilai pemberat tidak dicetak.
 - Bagi homeroom (C13), kokurikulum D3 (Sukan & Permainan), D4 (Kelab & Persatuan) dan D5 (Badan Beruniform),
   badan kepimpinan pelajar (D6) dan rumah sukan (E6-1), unit lantikan (medan **Unit / catatan**) dicetak bersama
   nama jawatankuasa, cth "D3 Jawatankuasa Sukan & Permainan (Bola Sepak)". Semakan guru tanpa log masuk mendapat
   unit ini daripada `semak_lantikan()` (Migration 11, `supabase/unit_lantikan.sql`); catatan kategori lain tidak dikongsi.
-- Surat yang dicetak guru sendiri (tanpa log masuk) menggunakan nilai lalai (kertas A4).
+- Surat yang dicetak guru sendiri (tanpa log masuk) menggunakan nilai lalai (kertas A4, tarikh dalam `src/config.js`).
 - **Saiz kertas** boleh dipilih (A4, F4/Folio, Letter, Legal, A5). Surat dibahagikan kepada muka surat oleh
   `paginasiSurat()` mengikut saiz itu, berpandukan Garis Panduan Penyediaan Surat Rasmi:
   - nombor rujukan surat di atas sebelah kiri dan nombor muka surat di tengah bawah, mulai muka surat 2;

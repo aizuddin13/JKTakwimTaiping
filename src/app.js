@@ -47,7 +47,8 @@ const S = {
   logTapis: { oleh: "", jadual: "", tindakan: "", cari: "" },
   surat: {
     sesi: MAKLUMAT_SEKOLAH.sesi,
-    tarikh: tarikhTempatan(),
+    tarikh: MAKLUMAT_SEKOLAH.tarikh || tarikhTempatan(),
+    berkuatKuasa: MAKLUMAT_SEKOLAH.berkuatKuasa || "",
     tarikhHijrah: "",                          // kosong = kira automatik daripada tarikh
     rujukan: MAKLUMAT_SEKOLAH.rujukan,
     salinan: "",
@@ -1596,6 +1597,7 @@ function binaSurat(senaraiGuru, config = S.config) {
     negeri: MAKLUMAT_SEKOLAH.negeri,
     sesi: S.surat.sesi,
     tarikh: S.surat.tarikh || tarikhTempatan(),
+    berkuatKuasa: S.surat.berkuatKuasa,
     tarikhHijrah: (S.surat.tarikhHijrah || "").trim(),
     rujukan: S.surat.rujukan,
     salinan: S.surat.salinan,
@@ -1662,8 +1664,9 @@ function viewSurat() {
         </select></label>
         <div class="grid-2">
           <label>Sesi<input name="sesi" value="${esc(S.surat.sesi)}"></label>
-          <label>Tarikh<input name="tarikh" type="date" value="${esc(S.surat.tarikh)}"></label>
+          <label>Berkuat kuasa mulai<input name="berkuatKuasa" type="date" value="${esc(S.surat.berkuatKuasa)}"></label>
         </div>
+        <label>Tarikh surat<input name="tarikh" type="date" value="${esc(S.surat.tarikh)}"></label>
         <div class="grid-2">
           <label>Tarikh Hijrah<input name="tarikhHijrah" value="${esc(S.surat.tarikhHijrah)}" placeholder="${esc(tarikhHijrah(S.surat.tarikh))}"></label>
           <label>Rujuk Kami<input name="rujukan" value="${esc(S.surat.rujukan)}"></label>
@@ -1724,6 +1727,7 @@ function viewSurat() {
       guru: form.guru.value,
       sesi: form.sesi.value,
       tarikh: form.tarikh.value,
+      berkuatKuasa: form.berkuatKuasa.value,
       tarikhHijrah: form.tarikhHijrah.value,
       rujukan: form.rujukan.value,
       salinan: form.salinan.value,
