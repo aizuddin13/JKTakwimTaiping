@@ -43,6 +43,7 @@ const S = {
   bebanJawatan: "",
   guruTapis: { gred: "", jawatan: "", peranan: "", jk: "", umur: "" },
   jkEdit: null,
+  semakanTapis: { status: "", cari: "" },
   logTapis: { oleh: "", jadual: "", tindakan: "", cari: "" },
   surat: {
     sesi: MAKLUMAT_SEKOLAH.sesi,
@@ -307,7 +308,7 @@ function paparLogin(mod = "guru") {
           <button class="utama penuh" type="submit">Semak lantikan saya</button>
         </form>
         <p class="mesej" id="mesej"></p>
-        <p class="nota">Masukkan nombor gaji untuk melihat dan mencetak surat lantikan jawatankuasa anda.</p>`
+        <p class="nota">Masukkan nombor gaji untuk melihat dan mencetak surat lantikan jawatankuasa anda. Tarikh semakan dan cetakan direkodkan untuk rujukan admin.</p>`
       : `<form id="f-admin">
           <label>Email<input type="email" name="email" required autocomplete="username"></label>
           <label>Kata laluan<input type="password" name="kata" required autocomplete="current-password"></label>
@@ -375,11 +376,14 @@ function paparHasilGuru(d) {
   </div></div>`;
 
   $("#b-kembali").onclick = () => paparLogin("guru");
-  $("#b-cetak").onclick = () =>
+  $("#b-cetak").onclick = () => {
     cetak(binaSurat(
       [{ nama: d.nama, no_kp: d.no_kp, no_gaji: d.no_gaji, lantikan }],
       CONFIG_SURAT_GURU
     ));
+    // Rekod cetakan untuk admin; kegagalan tidak menghalang guru mencetak.
+    sb.rpc("catat_cetak", { p_no_gaji: d.no_gaji }).then(({ error }) => error && console.error(error), console.error);
+  };
 }
 
 function paparBukanAdmin() {
@@ -402,6 +406,7 @@ const TAB_ADMIN = [
   ["jk", "Jawatankuasa"],
   ["pemberat", "Pemberat"],
   ["surat", "Surat Lantikan"],
+  ["semakan", "Semakan Guru"],
   ["log", "Rekod Perubahan"],
 ];
 
@@ -454,8 +459,75 @@ function render() {
     jk: viewJK,
     pemberat: viewPemberat,
     surat: viewSurat,
+    semakan: viewSemakan,
     log: viewLog,
   })[S.tab]();
+}
+
+// ---------- Semakan guru ----------
+// Siapa yang sudah menyemak lantikan dan menekan butang cetak (supabase/semakan_guru.sql).
+
+const SEMAKAN_STATUS = { belum: ["Belum semak", "padam"], semak: ["Sudah semak", "fizikal"], cetak: ["Sudah cetak", "ok"] };
+
+async function viewSemakan() {
+  const isi = $("#isi");
+  isi.innerHTML = `<section class="kad"><p class="kosong">Memuatkan…</p></section>`;
+  const penanda = isi.firstElementChild;
+  let rekod;
+  try {
+    rekod = new Map(semak(await sb.from("semakan_guru").select("*")).map((x) => [x.guru_id, x]));
+  } catch (e) {
+    if (!penanda.isConnected) return;
+    console.error(e);
+    penanda.innerHTML = `<p class="kosong">Rekod semakan tidak dapat dimuatkan.</p>`;
+    return toast(mesejRalat(e), "ralat");
+  }
+  if (!penanda.isConnected) return;   // admin sudah bertukar tab
+
+  // Rekod tanpa No. Gaji (placeholder) tidak boleh menyemak.
+  const semua = S.guru.filter((g) => String(g.no_gaji || "").trim()).map((g) => {
+    const x = rekod.get(g.id);
+    return { g, x, status: !x ? "belum" : x.bil_cetak ? "cetak" : "semak" };
+  });
+  const bil = (k) => semua.filter((o) => o.status === k).length;
+  const f = S.semakanTapis;
+  isi.innerHTML = `
+  <section class="kad">
+    <div class="bar-alat"><h3>Semakan guru</h3>
+      <div><button class="sekunder kecil" id="b-salin-belum" ${bil("belum") ? "" : "disabled"}>Salin nama belum semak</button>
+      <button class="sekunder kecil" id="b-semakan-segar">Muat semula</button></div></div>
+    <p><strong>${semua.length - bil("belum")}</strong> daripada <strong>${semua.length}</strong> guru dan staf sudah menyemak ·
+      <strong>${bil("cetak")}</strong> sudah menekan cetak · <strong>${bil("belum")}</strong> belum menyemak</p>
+    <p class="nota">Rekod bermula 2 Januari 2027; semakan sebelum tarikh itu tidak dikira. "Cetak" bermaksud butang cetak ditekan, bukan surat pasti dicetak.</p>
+    <div class="bar-alat tapis-guru">
+      <select id="s-semakan"><option value="">Semua status</option>${Object.entries(SEMAKAN_STATUS)
+        .map(([k, [v]]) => `<option value="${k}" ${f.status === k ? "selected" : ""}>${v} (${bil(k)})</option>`).join("")}</select>
+      <input type="search" id="i-semakan-cari" placeholder="Cari nama…" value="${esc(f.cari)}" autocomplete="off" style="flex:1 1 220px;width:auto;margin:0">
+    </div>
+    <table class="jadual">
+      <thead><tr><th>Nama</th><th>Status</th><th>Semakan terakhir</th><th class="n">Bil. semak</th><th>Cetakan terakhir</th><th class="n">Bil. cetak</th></tr></thead>
+      <tbody id="semakan-isi"></tbody>
+    </table>
+  </section>`;
+
+  const papar = () => {
+    const cari = f.cari.trim().toLowerCase();
+    $("#s-semakan").classList.toggle("aktif", !!f.status);
+    $("#semakan-isi").innerHTML = semua
+      .filter((o) => (!f.status || o.status === f.status) && (!cari || String(o.g.nama).toLowerCase().includes(cari)))
+      .map(({ g, x, status }) => `<tr><td>${esc(g.nama)}</td>
+        <td><span class="tag ${SEMAKAN_STATUS[status][1]}">${SEMAKAN_STATUS[status][0]}</span></td>
+        <td class="nowrap">${x ? esc(logMasa(x.semak_akhir)) : "-"}</td><td class="n">${x?.bil_semak || 0}</td>
+        <td class="nowrap">${x?.cetak_akhir ? esc(logMasa(x.cetak_akhir)) : "-"}</td><td class="n">${x?.bil_cetak || 0}</td></tr>`)
+      .join("") || `<tr><td colspan="6" class="kosong">Tiada guru dalam tapisan ini.</td></tr>`;
+  };
+  $("#s-semakan").onchange = (e) => { f.status = e.target.value; papar(); };
+  $("#i-semakan-cari").oninput = (e) => { f.cari = e.target.value; papar(); };
+  $("#b-semakan-segar").onclick = viewSemakan;
+  $("#b-salin-belum").onclick = () => cuba(
+    () => navigator.clipboard.writeText(semua.filter((o) => o.status === "belum").map((o, i) => `${i + 1}. ${o.g.nama}`).join("\n")),
+    "Senarai nama disalin.");
+  papar();
 }
 
 // ---------- Rekod perubahan ----------

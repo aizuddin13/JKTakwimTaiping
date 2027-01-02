@@ -15,7 +15,7 @@ App agihan tugas jawatankuasa sekolah — agih tugas guru merentas jawatankuasa 
 Laman: **https://aizuddin13.github.io/JKTakwimTaiping/**
 
 - **Guru**: tiada log masuk. Masukkan No. Gaji untuk melihat lantikan sendiri dan mencetak surat lantikan (tanpa No. K/P dan pemberat). Had 10 cubaan gagal / 15 minit / IP, dan had global 100 cubaan gagal / 5 minit.
-- **Admin**: log masuk dengan email + kata laluan. Akaun admin didaftarkan secara manual (lihat di bawah). Tab: Papan Beban, Lantikan (dengan cadangan guru beban terendah), Guru (termasuk import dari Excel), Jawatankuasa, Pemberat, Surat Lantikan, Rekod Perubahan.
+- **Admin**: log masuk dengan email + kata laluan. Akaun admin didaftarkan secara manual (lihat di bawah). Tab: Papan Beban, Lantikan (dengan cadangan guru beban terendah), Guru (termasuk import dari Excel), Jawatankuasa, Pemberat, Surat Lantikan, Semakan Guru, Rekod Perubahan.
 
 Backend: Supabase projek `jk-takwim-taiping`.
 
@@ -39,8 +39,9 @@ supabase/had_semakan.sql     Migration 7: IP dipercayai + had global untuk semak
 supabase/jawatankuasa_2027.sql  Migration 8: selaraskan jawatankuasa dengan memo Sesi 2027
 supabase/intensiti_tarikh.sql   Migration 9: intensiti JK ikut KPI + tarikh program (amaran tarikh bertindan)
 supabase/unit_kokurikulum.sql   Migration 10: unit D3–D5 dalam semakan guru
-supabase/unit_lantikan.sql      Migration 11: tambah unit C13, D6, E6-1 (versi semasa semak_lantikan)
+supabase/unit_lantikan.sql      Migration 11: tambah unit C13, D6, E6-1
 supabase/log_perubahan.sql      Migration 12: rekod perubahan (admin mana ubah apa, bila) melalui trigger
+supabase/semakan_guru.sql       Migration 13: guru yang sudah semak / tekan cetak (versi semasa semak_lantikan)
 supabase/seed_jawatankuasa.sql  Senarai awal jawatankuasa Sesi 2027 (kod sudah dinomborkan semula selepas ini)
 contoh/                      Contoh output
 docs/                        Panduan guru, panduan admin, dokumentasi teknikal

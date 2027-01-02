@@ -162,6 +162,14 @@ Contoh: Setiausaha (asas 8) bagi program one-off (0.7) berskala besar (1.2) = 8 
 > kesan kepada surat yang dicetak sendiri oleh guru. Untuk mengubah nilai lalai (nama penandatangan, Rujuk Kami, sesi),
 > `src/config.js` perlu dikemas kini. Lihat [Dokumentasi teknikal](teknikal.md#tetapan-dalam-srcconfigjs).
 
+## Semakan Guru
+
+Menunjukkan siapa yang sudah menyemak lantikan dan menekan butang cetak. Rekod bermula pada 2 Januari 2027.
+
+- Tapis "Belum semak", atau tekan **Salin nama belum semak** untuk menampal senarai nama dalam mesej peringatan.
+- "Sudah cetak" bermaksud butang cetak ditekan, bukan surat pasti dicetak.
+- Semakan semasa anda log masuk sebagai admin tidak dikira. Jika anda log keluar dan memasukkan No. Gaji orang lain, ia dikira sebagai semakan orang itu.
+
 ## Rekod Perubahan
 
 Menunjukkan admin mana yang menambah, mengubah atau memadam data, dan bila. Rekod bermula pada 31 Disember 2026.

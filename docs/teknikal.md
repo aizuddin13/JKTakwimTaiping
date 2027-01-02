@@ -188,8 +188,9 @@ Semak semua ini apabila kod dinomborkan semula. Jika terlepas, app tidak mengelu
 | 8 | `jawatankuasa_2027.sql` | Senarai memo 2027 | Dipasang |
 | 9 | `intensiti_tarikh.sql` | Skala ikut KPI, tarikh program | Dipasang |
 | 10 | `unit_kokurikulum.sql` | Unit D3–D5 dalam semakan | Dipasang, diganti oleh 11 |
-| 11 | `unit_lantikan.sql` | Tambah C13, D6, E6-1. **Versi semasa `semak_lantikan()`.** | Dipasang |
+| 11 | `unit_lantikan.sql` | Tambah C13, D6, E6-1 | Dipasang, diganti oleh 13 |
 | 12 | `log_perubahan.sql` | Rekod perubahan admin | Dipasang |
+| 13 | `semakan_guru.sql` | Guru yang sudah semak / tekan cetak. **Versi semasa `semak_lantikan()`.** | Dipasang |
 | – | `seed_jawatankuasa.sql` | Senarai awal jawatankuasa | Rujukan sejarah; bukan senarai semasa |
 
 Fail ini tidak mencukupi untuk membina semula data semasa. Penomboran semula dan sebahagian besar pemberat jawatan dibuat
